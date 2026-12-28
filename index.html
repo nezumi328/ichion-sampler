@@ -46,7 +46,7 @@ button:disabled{opacity:.45;cursor:default}
 .step{padding:4px 12px}
 .row small{display:block;font-size:11px;line-height:1.2;opacity:.85}
 .row>label,.row>.lab{width:92px;font-size:13px;line-height:1.25;white-space:nowrap}
-#nzO{width:42px}#evenO{width:auto;margin-left:auto;white-space:nowrap}#solo{font-size:12px;padding:4px 7px}#solo[aria-pressed=true]{background:var(--screen);border-color:var(--screen);color:#fff}
+#nzO{width:42px}#solo{font-size:12px;padding:4px 7px}#solo[aria-pressed=true]{background:var(--screen);border-color:var(--screen);color:#fff}
 .row .step{white-space:nowrap;padding:4px 10px}.row .val{min-width:36px}#vol{margin-left:24px}
 .q{flex:none;position:relative;width:20px;height:20px;min-height:0;padding:0;border-radius:50%;font-size:12px;line-height:1;color:var(--sub);background:none;margin-left:-4px}
 .q::after{content:"";position:absolute;inset:-10px -8px}
@@ -162,7 +162,7 @@ button,select,input{touch-action:manipulation}
     <div class="row"><label for="att" data-h="att">アタック<small>立ち上がり</small></label><input id="att" type="range" min="0" max="1000" value="2"><output id="attO"></output></div>
     <div class="row"><label for="rel" data-h="rel">リリース<small>余韻</small></label><input id="rel" type="range" min="10" max="3000" value="180"><output id="relO"></output></div>
     <div class="row"><label for="vol">音量</label><input id="vol" type="range" min="0" max="100" value="75"><output id="volO"></output></div>
-    <div class="row"><label for="even" data-h="even">音量をそろえる<small>音域の差をなくす</small></label><input id="even" type="checkbox" checked><output id="evenO">−16 LUFS</output></div>
+    <div class="row"><label for="even" data-h="even">音量をそろえる<small>音域の差を減らす</small></label><input id="even" type="range" min="0" max="100" step="5" value="70"><output id="evenO"></output></div>
     <div class="row"><label for="rev" data-h="rev">リバース<small>逆再生</small></label><input id="rev" type="checkbox"></div>
   </div>
 </section>
@@ -191,7 +191,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-28p';
+const VERSION='2026-12-28q';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -289,7 +289,7 @@ const EN={
 "音量": "Volume",
 "リバース": "Reverse",
 "音量をそろえる": "Even loudness",
-"音域の差をなくす": "on every key",
+"音域の差を減らす": "on every key",
 "ピッチベンドホイール": "Pitch bend wheel",
 "ベンド": "Bend",
 "モジュレーションホイール（ビブラートの深さ）": "Modulation wheel (vibrato depth)",
@@ -361,7 +361,7 @@ const HELP_EN={
 "att": ["Attack", "The time from pressing a key until the sound reaches full loudness. Short is crisp; long fades in gently. A millisecond (ms) is one thousandth of a second."],
 "rel": ["Release", "The time a sound takes to fade after you let go of the key. Short stops at once; long leaves a tail."],
 "bend": ["Pitch bend and modulation", "Move the Bend wheel to the left of the keyboard up or down to slide the pitch of the sounding notes. It springs back when you let go. The range is how far the pitch moves at the end of the wheel: 2 semitones is a whole tone, 12 is one octave and 24, the maximum, is two octaves. Keys 1 and 2 and the wheel on a MIDI keyboard use the same range. While you bend, timbre and speed move with the pitch even if formants are set to stay the same. The MOD wheel next to it sets the depth of vibrato, a small regular wobble in pitch. It stays where you leave it; double-click to return it to zero. Keys 3 to 8 change it too."],
-"even": ["Even loudness (LUFS)", "Measures how loud each key sounds and adjusts it so that every register is equally loud. LUFS is an international unit for loudness as the ear perceives it, also used in broadcasting and streaming. Each note is set to −16 LUFS. Differences in how hard you play are kept. A sound with a very sharp attack may end up slightly quieter, to avoid distortion. Turn this off to go back to the original differences."],
+"even": ["Even loudness (LUFS)", "Keeps low and high keys from getting too quiet by bringing each register closer to the loudness of the root key. Move right for smaller differences; at 0% the original differences remain. High notes are held back a little because they sound sharper to the ear. Loudness is measured in LUFS, an international unit based on how the ear perceives sound. Differences in how hard you play are kept."],
 "rev": ["Reverse", "Plays the whole sound backward, so a sound that fades away becomes one that swells. The “Backward” loop is different: it only reverses the part between the blue lines."],
 "oct": ["Octave", "The distance between a note and the next one with the same name. Going up an octave doubles the number of vibrations per second. These buttons shift the keyboard one octave at a time."]};
 let LANG='ja';
@@ -789,7 +789,7 @@ function rebuild(){
   tune();$('save').disabled=$('auto').disabled=false;recut();perfUI();
 }
 function tune(){
-  S.gen++;lifts.clear();
+  S.gen++;meters.clear();
   const fix=S.pitch&&$('mode').value==='static'?-S.pitch.cents:0;
   S.tune=2**((fix+ +$('fine').value)/1200);
   for(const v of voices)if(!v.kept)v.src.playbackRate.setTargetAtTime(rateOf(v.note),ctx.currentTime,.01);
@@ -1000,13 +1000,18 @@ function loud(d,fs,lp){
   e.push(s);let m=0;for(let i=0;i<e.length;i++)m=Math.max(m,e[i]+(e[i-1]||0)+(e[i-2]||0)+(e[i-3]||0));
   return{L:m>0?-.691+10*Math.log10(m/(4*h)):-99,pk};
 }
-const LUFS=-16,lifts=new Map();
-/* 鍵盤ごとの倍率。元のピークを 1.5 倍（鳴らすときの強さと音量を掛けると約 0.5）までに抑え、割れを防ぐ */
+const LUFS=-16,meters=new Map();
+function meter(note,e){
+  const k=note-S.root;let m=meters.get(k);
+  if(!m)meters.set(k,m=loud(e.buf.getChannelData(0),S.sr*noteRate(note),e.loop));
+  return m;
+}
+/* 鍵盤ごとの倍率。まずルートキーの音が -16 LUFS になるよう全体を決め、ほかの音域はそこへ近づける（最大 ±6 dB）。
+   高い音は同じ LUFS でも鋭く聞こえるので、C5 より上は1オクターブにつき 3 dB 控える */
 function lift(note,e){
-  if(!$('even').checked)return 1;
-  const k=note-S.root;let g=lifts.get(k);
-  if(g===undefined){const m=loud(e.buf.getChannelData(0),S.sr*noteRate(note),e.loop);g=m.pk>1e-4?Math.min(10**((LUFS-m.L)/20),1.5/m.pk):1;lifts.set(k,g);}
-  return g;
+  const r=meter(S.root,keeping()?keptVoice(S.root):S),m=meter(note,e);if(r.pk<1e-4||m.pk<1e-4)return 1;
+  const d=clamp(r.L-m.L,-6,6)-clamp((note-Math.max(72,S.root))/4,0,9);
+  return Math.min(Math.min(10**((LUFS-r.L)/20),1.5/r.pk)*10**(d*$('even').value/2000),2.2/m.pk);
 }
 $('even').onchange=()=>{S.gen++;if(S.buf)recut();};
 
@@ -1583,8 +1588,8 @@ $('rev').onchange=()=>{rebuild();show();};
 function setVol(){if(master)master.gain.value=(+$('vol').value/100)**2;}
 $('loopAuto').onclick=()=>{S.loopManual=false;rebuild();show();};
 $('xf').onchange=()=>rebuild();
-function outs(){$('brO').textContent=tr('±{0} 半音',S.br);$('xfO').textContent=$('xf').value+' ms';$('flatO').textContent=$('flat').value+' %';$('nzO').textContent=$('nz').value+' %';$('fineO').textContent=$('fine').value+' ct';$('attO').textContent=$('att').value+' ms';$('relO').textContent=$('rel').value+' ms';$('volO').textContent=$('vol').value+' %';}
-for(const i of['flat','nz','fine','att','rel','vol','xf'])$(i).oninput=()=>{outs();if(i==='fine'&&ctx)tune();if(i==='vol')setVol();};
+function outs(){$('brO').textContent=tr('±{0} 半音',S.br);$('xfO').textContent=$('xf').value+' ms';$('flatO').textContent=$('flat').value+' %';$('nzO').textContent=$('nz').value+' %';$('fineO').textContent=$('fine').value+' ct';$('attO').textContent=$('att').value+' ms';$('relO').textContent=$('rel').value+' ms';$('evenO').textContent=$('even').value+' %';$('volO').textContent=$('vol').value+' %';}
+for(const i of['flat','nz','fine','att','rel','vol','xf','even'])$(i).oninput=()=>{outs();if(i==='fine'&&ctx)tune();if(i==='vol')setVol();};
 /* ---------- 用語の解説 ---------- */
 const HELP={
 perf:['演奏の録音','弾いた鍵盤、強さ、タイミングを記録して、あとで再生できます。音そのものではなく弾き方を記録するので、録音したあとに音色や設定を変えて、同じ演奏を鳴らし直せます。書き出すと、いまの音で演奏した音声ファイル（WAV）になります。'],
@@ -1603,7 +1608,7 @@ xf:['クロスフェード（Crossfade）','ループの終わりと始まりを
 att:['アタック（Attack）','鍵盤を押してから、音が十分な大きさになるまでの時間です。短いと歯切れよく、長いとふわっと鳴り始めます。msは1000分の1秒です。'],
 rel:['リリース（Release）','鍵盤を離してから、音が消えるまでの時間です。短いとすぐ止まり、長いと余韻が残ります。'],
 bend:['ピッチベンドとモジュレーション','鍵盤の左の「ベンド」ホイールを上下に動かすと、鳴っている音の高さがなめらかに変わり、離すと元に戻ります。ベンド幅は、いっぱいに動かしたときに変わる高さです。2半音で全音、12半音で1オクターブ、最大の24半音で2オクターブ変わります。文字キーの1と2や、MIDIキーボードのホイールにも同じ幅が使われます。フォルマントが「保持」でも、ベンド中は音色と速さが高さと一緒に変わります。隣の「MOD」はモジュレーションホイールで、上げるほどビブラート（音の高さの細かい揺れ）が深くなります。離してもその位置に残り、ダブルクリックで0に戻ります。文字キーの3〜8でも変えられます。'],
-even:['音量をそろえる（LUFS）','鍵盤ごとに音の大きさを測り、どの音域でも同じ大きさに聞こえるように調整します。LUFSは、耳の感じ方に合わせて音の大きさを表す国際的な単位で、放送や配信でも使われます。ここでは1音ずつを−16 LUFSに合わせます。鍵盤を弾く強さの差は残ります。出だしだけが鋭く大きい音は、音割れを防ぐため、少し小さめになることがあります。オフにすると、調整前の音量差に戻ります。'],
+even:['音量をそろえる（LUFS）','低い鍵盤や高い鍵盤の音が小さくなりすぎないように、音域ごとの大きさをルートキーの音に近づけます。右へ動かすほど差が小さくなり、0%では元の差のまま鳴ります。高い音は耳につきやすいので、少し控えめにしています。大きさは、耳の感じ方に合わせた国際的な単位のLUFSで測ります。鍵盤を弾く強さの差は、そのまま残ります。'],
 rev:['リバース（Reverse）','録った音全体を、終わりから逆向きに再生します。減衰する音は、だんだん大きくなる音に変わります。ループの「逆向き」は、青い線の間だけを逆にする機能です。'],
 oct:['オクターブ（Octave）','同じ音名で、隣り合う高さどうしの隔たりです。1オクターブ上がると、振動する回数は2倍になります。ここでは、弾ける鍵盤の範囲を1オクターブずつ動かします。']};
 const tip=$('tip');let tipBy=null,wasOpen=false;
