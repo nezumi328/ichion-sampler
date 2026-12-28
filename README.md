@@ -1,0 +1,26 @@
+# Ichion Sampler 一音
+
+One sound from you. A whole instrument.
+
+Record any sound with your microphone, or load an audio file, and play it on a keyboard. *Ichion* (一音) means "one sound" in Japanese.
+
+## Features
+
+- Pitch detection with automatic root key
+- Optional tuning to equal temperament, with a further option to flatten pitch wobble (A4 = 440–443 Hz)
+- Formants that follow the pitch or stay fixed
+- Playable from the computer keyboard, a MIDI keyboard or the on-screen keys
+- Hold, loop and one-shot playback, plus reverse
+- WAV export with root key and loop points
+
+Everything runs in the browser. Recordings and files are not sent anywhere.
+
+## Use
+
+Open `index.html` in Chrome or Edge. Safari does not support MIDI keyboards. The interface is currently in Japanese.
+
+There is no build step: the app is a single HTML file.
+
+---
+
+録った一音を、そのまま鍵盤で弾けるサンプラーです。ChromeかEdgeで `index.html` を開いて使います。音の処理はすべてブラウザ内で行い、外部には送信しません。
