@@ -127,7 +127,7 @@ button,select,input{touch-action:manipulation}
     <div class="row"><span class="lab" data-h="root">ルートキー<small>基準の鍵盤</small></span><button class="step" id="rootDn" aria-label="ルートを半音下げる">−</button><span class="val" id="rootV">C4</span><button class="step" id="rootUp" aria-label="ルートを半音上げる">＋</button><button class="step" id="rootAuto">自動</button></div>
     <div id="loopBox" hidden>
       <div class="row"><span class="lab" data-h="loop">ループ範囲<small>くり返す部分</small></span><output id="loopO"></output><button class="step" id="loopAuto">自動</button></div>
-      <div class="row" id="xfRow"><label for="xf" data-h="xf">クロスフェード<small>つなぎ目</small></label><input id="xf" type="range" min="0" max="300" value="60"><output id="xfO"></output></div>
+      <div class="row" id="xfRow"><label for="xf" data-h="xf">クロスフェード<small>つなぎ目</small></label><input id="xf" type="range" min="0" max="300" value="100"><output id="xfO"></output></div>
     </div>
   </div>
   <div>
@@ -273,7 +273,7 @@ const HELP_EN={"root": ["Root key", "The key your recording is assigned to. The 
 "a4": ["Reference pitch (A4)", "The pitch of A4, which everything else is tuned to. Hertz (Hz) counts vibrations per second. The international standard is 440 Hz, but ensembles often use others, such as 442 Hz.", "Match the instruments you are playing with."],
 "fine": ["Fine tune and cents", "A cent is one hundredth of a semitone. “Off by” shows how far your sound was from the nearest note.", "Play the same note as another instrument and move the slider. The speed of the beating changes."],
 "play": ["Playback and loops", "Chooses what happens when you press a key. A loop repeats part of the sound so that a short sound can last as long as you like. The arrows show the direction of play between the two blue lines.", "Hold a key and watch the white line move across the waveform."],
-"loop": ["Loop range (start and end)", "Where the repeat begins and ends. Drag the blue lines in the lower half of the waveform. A section with steady loudness and timbre sustains most naturally.", "Make the range very short and it starts to sound like a synthesizer."],
+"loop": ["Loop range (start and end)", "Where the repeat begins and ends. Drag the blue lines in the lower half of the waveform. The lines snap to points where the waveform crosses zero, and the loudness of both ends is matched, so the join is hard to hear. A section with steady timbre sustains most naturally.", "Make the range very short and it starts to sound like a synthesizer."],
 "xf": ["Crossfade", "Overlaps the end and the start of the loop, fading one out while the other fades in. This hides clicks and sudden changes at the join.", "Set it to 0 ms and compare how the join sounds."],
 "att": ["Attack", "The time from pressing a key until the sound reaches full loudness. Short is crisp; long fades in gently. A millisecond (ms) is one thousandth of a second.", "Try a long attack on a hand clap. It changes character completely."],
 "rel": ["Release", "The time a sound takes to fade after you let go of the key. Short stops at once; long leaves a tail.", "Use a long release with a loop to connect chords smoothly."],
@@ -371,15 +371,48 @@ function flatten(x){
 /* ---------- ループ ---------- */
 const looping=()=>['fwd','alt','back'].includes($('play').value);
 const minLoop=()=>Math.round(S.sr*.02);
-// つなぎ目の前後が一番よく似る終点を、指定範囲から探す
-function bestEnd(d,ls,from,to){
-  const w=Math.min(1024,ls);let best=-2,le=Math.round((from+to)/2);if(w<64)return le;
-  for(let e=Math.max(from,w);e<=Math.min(to,d.length);e++){
+// つなぎ目の前後が一番よく似る終点を、指定範囲から探す（cは似ている度合い）
+function bestEnd(d,ls,from,to,skip=1){
+  const w=Math.min(1024,ls);let c=-2,le=Math.round((from+to)/2);if(w<64)return{le,c:0};
+  const near=e=>{
     let ab=0,aa=1e-9,bb=1e-9;
     for(let i=0;i<w;i+=4){const a=d[ls-w+i],b=d[e-w+i];ab+=a*b;aa+=a*a;bb+=b*b;}
-    const c=ab/Math.sqrt(aa*bb);if(c>best){best=c;le=e;}
+    const v=ab/Math.sqrt(aa*bb);if(v>c){c=v;le=e;}
+  };
+  const a=Math.max(from,w),b=Math.min(to,d.length);
+  for(let e=a;e<=b;e+=skip)near(e);
+  if(skip>1){const m=le;for(let e=Math.max(a,m-skip);e<=Math.min(b,m+skip);e++)near(e);}
+  return{le,c};
+}
+// 近くのゼロクロス（波が0を下から上へ横切る点）。なければ元の位置のまま
+function snapZero(x,p,range){
+  p=Math.round(p);
+  for(let k=0;k<=range;k++)for(const q of[p-k,p+k])if(q>0&&q<x.length&&x[q-1]<0&&x[q]>=0)return q;
+  return p;
+}
+// 近くの波の頂点。往復ループは頂点で折り返すと、波形が左右対称になり角が立たない
+function snapPeak(d,p,range){
+  let m=p;for(let i=Math.max(1,p-range);i<=Math.min(d.length-1,p+range);i++)if(Math.abs(d[i])>Math.abs(d[m]||0))m=i;
+  return m;
+}
+const level=(d,p,w)=>{let e=0,n=0;for(let i=Math.max(0,Math.round(p-w/2));i<Math.min(d.length,p+w/2);i++){e+=d[i]*d[i];n++;}return Math.sqrt(e/(n||1))+1e-6;};
+// 自動ループ：いくつもの候補から、波形と音量がそろい、十分に長い区間を選ぶ
+function autoLoop(d){
+  const n=d.length,w=Math.round(Math.min(S.sr*.06,n/8)),env=[];
+  for(let i=0;i<40;i++)env.push(level(d,n*(i+.5)/40,w));
+  const top=env.indexOf(Math.max(...env.slice(0,24)))/40;
+  let best=null;
+  for(let i=0;i<8;i++){
+    const ls=snapZero(d,n*(Math.min(.45,Math.max(.12,top+.06))+i*.04),S.sr*.01),a=level(d,ls,w);
+    for(let k=0;k<8;k++){
+      const c=n*(.93-k*.05),len=(c-ls)/n;if(len<.2)continue;
+      const r=Math.min(S.sr*.012,n*.02),m=bestEnd(d,ls,Math.round(c-r),Math.round(Math.min(c+r,n*.95)),6);
+      const db=Math.abs(20*Math.log10(level(d,m.le,w)/a)),quiet=Math.max(0,-20*Math.log10(a/env.reduce((p,q)=>Math.max(p,q)))-12);
+      const cost=(1-m.c)*1.5+db*.05+(1-len)*.5+quiet*.04;
+      if(!best||cost<best.cost)best={cost,ls,le:m.le};
+    }
   }
-  return le;
+  return best?[best.ls,best.le]:[Math.floor(n*.35),Math.floor(n*.85)];
 }
 // 元の波形上の位置と、加工後（揺れ補正・逆再生）の位置を相互に変換する
 function toWork(p,n){
@@ -402,27 +435,39 @@ function setLoop(d){
   }
   if(!S.loopManual){
     if(n<S.sr*.06)return;
-    const ls=Math.floor(n*.35);S.pts=[ls,bestEnd(d,ls,Math.floor(n*.72),Math.floor(n*.93))];
+    S.pts=autoLoop(d);
     const a=toRaw(S.pts[0],n),b=toRaw(S.pts[1],n);S.lo=Math.min(a,b);S.hi=Math.max(a,b);
   }
 }
 // 再生用の波形とループ位置を作る。往復とリバースは、折り返し部分を書き足して表現する
 function looped(d){
-  if(!S.pts)return{data:d,loop:null};
+  if(!S.pts)return{data:d,base:d,loop:null};
   const style=$('play').value,n=d.length;let[ls,le]=S.pts;
-  if(style!=='alt'){const r=Math.round(Math.min(S.sr*.012,(le-ls)*.25));le=bestEnd(d,ls,le-r,Math.min(n,le+r));}
+  if(style==='alt'){
+    const r=Math.round(Math.min(S.sr*.006,(le-ls)*.2));ls=snapPeak(d,ls,r);le=snapPeak(d,Math.min(le,n-r-1),r);
+  }else{const r=Math.round(Math.min(S.sr*.012,(le-ls)*.25));le=bestEnd(d,ls,le-r,Math.min(n,le+r)).le;}
   const L=le-ls,want=Math.round(+$('xf').value/1000*S.sr);
+  // 開始と終了の音量差を、区間全体でなだらかに打ち消す（細かな揺れは残す）
+  const w=Math.min(S.sr*.06,L),drop=clamp(Math.log(level(d,ls,w)/level(d,le-w/2,w)),-2.5,2.5)/Math.max(1,L-w/2);
+  const gain=i=>Math.exp(drop*clamp(i-ls,-L,L)),base=d.slice();
+  let pk=0;for(let i=ls;i<n;i++){base[i]*=gain(i);if(i<le)pk=Math.max(pk,Math.abs(base[i]));}
+  if(pk>.98)for(let i=0;i<n;i++)base[i]*=.98/pk;
+  const sc=pk>.98?.98/pk:1,at=i=>d[i]*gain(i)*sc;
+  // 似ている音どうしでも違う音どうしでも、つなぎ目の音量がへこまないクロスフェード
+  const join=(o,p,x,f)=>{
+    let ab=0,aa=1e-9,bb=1e-9;for(let i=0;i<x;i++){const a=o[p+i],b=f(i);ab+=a*b;aa+=a*a;bb+=b*b;}
+    const c=clamp(ab/Math.sqrt(aa*bb),0,1);
+    for(let i=0;i<x;i++){const t=.5-.5*Math.cos(Math.PI*(i+1)/x),u=1-t;o[p+i]=(o[p+i]*u+f(i)*t)/Math.sqrt(u*u+t*t+2*u*t*c);}
+  };
   if(style==='fwd'){
-    const o=d.slice(),x=Math.min(want,ls,L>>1);
-    for(let i=0;i<x;i++){const t=(i+1)/x;o[le-x+i]=d[le-x+i]*(1-t)+d[ls-x+i]*t;}
-    return{data:o,loop:{ls,le}};
+    const o=base,x=Math.min(want,ls,L>>1);join(o,le-x,x,i=>at(ls-x+i));
+    return{data:o,base:o,loop:{ls,le},pts:[ls,le]};
   }
-  const o=new Float32Array(le+L);o.set(d.subarray(0,le));
-  for(let i=0;i<L;i++)o[le+i]=d[le-1-i];
-  if(style==='alt')return{data:o,loop:{ls,le:le+L}};
-  const x=Math.min(want,n-le,L>>1);
-  for(let i=0;i<x;i++){const t=(i+1)/x;o[le+L-x+i]=o[le+L-x+i]*(1-t)+d[le+x-1-i]*t;}
-  return{data:o,loop:{ls:le,le:le+L}};
+  const o=new Float32Array(le+L);o.set(base.subarray(0,le));
+  for(let i=0;i<L;i++)o[le+i]=base[le-1-i];
+  if(style==='alt')return{data:o,base,loop:{ls,le:le+L},pts:[ls,le]};
+  const x=Math.min(want,n-le,L>>1);join(o,le+L-x,x,i=>at(le+x-1-i));
+  return{data:o,base,loop:{ls:le,le:le+L},pts:[ls,le]};
 }
 /* フォルマント保持（PSOLA）：1周期ごとの波形を切り出し、形を変えずに間隔だけ変える */
 function pitchMarks(d,pts){
@@ -487,12 +532,12 @@ function rebuild(){
   for(let i=0;i<d.length;i++){d[i]-=mean;pk=Math.max(pk,Math.abs(d[i]));}
   const g=pk>0?.85/pk:1;for(let i=0;i<d.length;i++)d[i]*=g;
   if($('rev').checked){d.reverse();const n=d.length;pts=pts.map(p=>({t:n-p.t,m:p.m})).reverse();}
-  const fi=Math.min(Math.floor(S.sr*.002),d.length>>1),fo=Math.min(Math.floor(S.sr*.008),d.length>>1);
+  const fi=Math.min(Math.floor(S.sr*.002),d.length>>1),fo=Math.min(Math.floor(S.sr*(.008+.042*Math.min(1,level(d,d.length-S.sr*.01,S.sr*.02)/.15))),d.length>>2);
   for(let i=0;i<fi;i++)d[i]*=i/fi;
-  for(let i=0;i<fo;i++)d[d.length-1-i]*=i/fo;
+  for(let i=0;i<fo;i++)d[d.length-1-i]*=.5-.5*Math.cos(Math.PI*i/fo);
   S.dry=d.slice();S.marks=keeping()?pitchMarks(S.dry,pts):null;
   setLoop(S.dry);const v=looped(S.dry);S.loop=v.loop;
-  S.data=$('play').value==='fwd'?v.data:S.dry;
+  S.data=v.base;S.out=v.pts;
   S.buf=audio().createBuffer(1,v.data.length,S.sr);S.buf.copyToChannel(v.data,0);
   tune();$('save').disabled=$('auto').disabled=false;
 }
@@ -511,6 +556,12 @@ function reread(){
   rebuild();show();
 }
 function autoRoot(){S.root=S.pitch?S.pitch.note:60;}
+// 始点と終点を、近くのゼロクロスへ寄せる（始点はアタックを削らないよう手前だけを探す）
+function snapEnds(){
+  const x=S.raw,r=Math.round(S.sr*.006);
+  let p=S.start;for(let q=p;q>Math.max(1,p-r);q--)if(x[q-1]<0&&x[q]>=0||x[q-1]>0&&x[q]<=0){p=q;break;}
+  S.start=p;if(S.end<x.length)S.end=Math.max(S.start+Math.floor(S.sr*.03),snapZero(x,S.end,r));S.end=Math.min(S.end,x.length);
+}
 /* 始点と終点の自動設定：背景の雑音量を見積もり、一番しっかり鳴っているまとまりを選ぶ */
 function autoRange(x,sr){
   const h=Math.max(1,Math.round(sr*.0025)),n=Math.floor(x.length/h);
@@ -545,7 +596,7 @@ function load(x,sr,label,fromRec=false){
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
   if(pk<.003){say('ほとんど無音でした。マイクの選択と入力音量を確認してください。',true);return false;}
   S.fromRec=fromRec;if(!rec)setRec(idleRec());
-  S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);S.manual=S.loopManual=false;
+  S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);snapEnds();S.manual=S.loopManual=false;
   S.contour=analyse(x,sr);
   summarise();autoRoot();S.base=clamp(Math.floor(S.root/12)*12,24,96);
   rebuild();show();buildKb();
@@ -779,7 +830,9 @@ cv.onpointerdown=e=>{if(!S.raw||rec)return;const p=at(e).x*S.raw.length;
   if(e.pointerType==='touch'&&Math.abs(p-S[near])/S.raw.length*cv.clientWidth>36)return;
   cv.setPointerCapture(e.pointerId);drag=near;move(e);};
 cv.onpointermove=e=>{if(drag)move(e);};
-cv.onpointerup=cv.onpointercancel=()=>{if(!drag)return;const l=drag==='lo'||drag==='hi';drag=null;if(l){rebuild();show();}else reread();};
+cv.onpointerup=cv.onpointercancel=()=>{if(!drag)return;const l=drag==='lo'||drag==='hi';const k=drag;drag=null;
+  if(l){const z=snapZero(S.raw,S[k],S.sr*.01);if(k==='lo'?z>=S.start&&z<=S.hi-minLoop():z<=S.end&&z>=S.lo+minLoop())S[k]=z;rebuild();show();}
+  else{snapEnds();reread();}};
 function move(e){
   const p=Math.round(clamp(at(e).x,0,1)*S.raw.length),min=Math.floor(S.sr*.03);
   if(drag==='lo'||drag==='hi'){
@@ -804,7 +857,7 @@ function show(){
 
 /* ---------- WAV書き出し（ルートキー・ループ情報つき） ---------- */
 function wav(){
-  const r=S.tune,n=Math.max(1,Math.floor(S.data.length/r)),style=$('play').value,lp=S.pts&&(style==='fwd'?S.loop:{ls:S.pts[0],le:S.pts[1]}),pad=n*3%2,sm=36+(lp?24:0),B=new ArrayBuffer(44+n*3+pad+8+sm),v=new DataView(B);
+  const r=S.tune,n=Math.max(1,Math.floor(S.data.length/r)),style=$('play').value,lp=S.loop&&{ls:S.out[0],le:S.out[1]},pad=n*3%2,sm=36+(lp?24:0),B=new ArrayBuffer(44+n*3+pad+8+sm),v=new DataView(B);
   let p=0;const s=t=>{for(const c of t)v.setUint8(p++,c.charCodeAt(0));},u4=x=>{v.setUint32(p,x,true);p+=4;},u2=x=>{v.setUint16(p,x,true);p+=2;};
   s('RIFF');u4(B.byteLength-8);s('WAVEfmt ');u4(16);u2(1);u2(1);u4(S.sr);u4(S.sr*3);u2(3);u2(24);s('data');u4(n*3);
   for(let i=0;i<n;i++){const x=Math.round(clamp(cubic(S.data,i*r),-1,1)*8388607);v.setUint8(p++,x&255);v.setUint8(p++,x>>8&255);v.setUint8(p++,x>>16&255);}
@@ -819,7 +872,7 @@ $('rec').onclick=()=>startRec();
 $('open').onclick=()=>$('file').click();
 $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
 $('demo').onclick=()=>{if(rec)stopRec();const c=audio();load(demo(c.sampleRate),c.sampleRate,()=>tr('見本の音を用意しました'));};
-$('auto').onclick=()=>{if(!S.raw||rec)return;[S.start,S.end]=autoRange(S.raw,S.sr);reread();const len=((S.end-S.start)/S.sr).toFixed(2);say(()=>tr('音量をもとに、使う範囲を {0} 秒に設定しました。',len));};
+$('auto').onclick=()=>{if(!S.raw||rec)return;[S.start,S.end]=autoRange(S.raw,S.sr);snapEnds();reread();const len=((S.end-S.start)/S.sr).toFixed(2);say(()=>tr('音量をもとに、使う範囲を {0} 秒に設定しました。',len));};
 $('midi').onclick=connectMidi;
 let depth=0;
 addEventListener('dragenter',e=>{e.preventDefault();depth++;document.body.classList.add('drop');});
@@ -848,7 +901,7 @@ fmt:['フォルマント（Formant）','のどや口、楽器の胴などの響�
 a4:['基準ピッチ（A4）','音を合わせる基準になる、A4（ラ）の高さです。1秒間に振動する回数をヘルツ（Hz）で表します。国際的な標準は440Hzですが、合奏では442Hzなどもよく使われます。','一緒に演奏する楽器の基準に合わせてください。'],
 fine:['微調整とセント（Cent）','セントは音の高さの細かな単位で、半音の100分の1です。画面の「ずれ」は、録った音が一番近い音から何セント離れていたかを表します。','ほかの楽器と同じ音を鳴らしながら動かすと、うなりの速さが変わります。'],
 play:['鳴らし方とループ（Loop）','鍵盤を押したときに、音をどう再生するかを選びます。ループは音の一部をくり返して、短い音を長く伸ばす方法です。青い2本線の間を、矢印の向きに再生します。','鍵盤を押したままにして、波形の上を動く白い線を見てみましょう。'],
-loop:['ループ範囲（Loop start / end）','くり返しの始まりと終わりです。波形の下半分で、青い線をドラッグすると動かせます。音量や音色が安定した部分を選ぶと、自然に伸びます。','範囲をごく短くすると、シンセサイザーのような音になります。'],
+loop:['ループ範囲（Loop start / end）','くり返しの始まりと終わりです。波形の下半分で、青い線をドラッグすると動かせます。線は、切れ目になりにくい位置（波形が0を横切る点）へ自動で寄り、始まりと終わりの音量差もそろえます。音色が安定した部分を選ぶと、さらに自然に伸びます。','範囲をごく短くすると、シンセサイザーのような音になります。'],
 xf:['クロスフェード（Crossfade）','ループの終わりと始まりを少し重ね、片方を小さくしながら、もう片方を大きくしてつなぐ方法です。つなぎ目の「プチッ」という音や、急な変化を目立たなくします。','0 msにして、つなぎ目の聞こえ方を比べてみましょう。'],
 att:['アタック（Attack）','鍵盤を押してから、音が十分な大きさになるまでの時間です。短いと歯切れよく、長いとふわっと鳴り始めます。msは1000分の1秒です。','手拍子のような音でも、長くすると印象が大きく変わります。'],
 rel:['リリース（Release）','鍵盤を離してから、音が消えるまでの時間です。短いとすぐ止まり、長いと余韻が残ります。','ループと組み合わせて長くすると、和音がなめらかにつながります。'],
