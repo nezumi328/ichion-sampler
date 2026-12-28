@@ -17,7 +17,7 @@ body{margin:0;background:var(--body);color:var(--ink);font:15px/1.6 "Hiragino Sa
 main{max-width:1080px;margin:0 auto;padding:22px 20px 32px}
 header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:14px}
 h1{font-size:24px;line-height:1.3;margin:0;font-weight:700}
-h1 span{font-size:14px;font-weight:400;color:var(--sub);margin-left:4px}
+h1 span{display:inline-block;white-space:nowrap;font-size:14px;font-weight:400;color:var(--sub);margin-left:4px}
 .tag{margin:0;font-size:13px;color:var(--sub)}
 #status{color:var(--sub);flex:1;min-width:220px}
 html[lang=en] .row>label,html[lang=en] .row>.lab{width:100px;font-size:12.5px;letter-spacing:-.01em}
@@ -57,7 +57,7 @@ button:disabled{opacity:.45;cursor:default}
 .two label:has(:focus-visible){outline:3px solid #2f7f62;outline-offset:2px}
 .two label:has(:disabled){opacity:.45}
 #tip{width:min(340px,calc(100vw - 24px));margin:0;inset:auto;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fbfbf8;color:var(--ink);box-shadow:0 6px 24px #1c262240;font-size:14px;line-height:1.7}
-#tip h2{font-size:16px;margin:0 0 4px}#tip p{margin:0}#tipTry{margin-top:8px!important;padding-top:8px;border-top:1px solid var(--line);color:var(--sub)}
+#tip h2{font-size:16px;margin:0 0 4px}#tip p{margin:0}
 .modeRow{display:flex;align-items:center;gap:10px}.modeRow .modes{flex:1;min-width:0}
 .modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:4px}
 .modes label{position:relative;display:flex;flex-direction:column;align-items:center;padding:5px 2px 3px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;font-size:12px;line-height:1.4;white-space:nowrap}
@@ -91,6 +91,7 @@ body.drop::after{content:attr(data-drop);position:fixed;inset:12px;border:3px da
 button,select,input{touch-action:manipulation}
 #kb,#wave,button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .kbbar{display:flex;align-items:center;gap:8px}
+.kbbar kbd{margin-left:8px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#fbfbf8;font-family:inherit;font-size:12px;font-weight:600;line-height:1.3;color:var(--sub)}
 .kbbar .lab{font-size:14px;color:var(--sub);margin-right:4px}
 @media(min-width:901px){.kbbar{margin-top:-52px;width:max-content;position:relative}}
 @media(pointer:coarse){button:not(.q),select{min-height:44px;font-size:16px}.two label{min-height:44px;font-size:14px}.q{width:24px;height:24px;font-size:14px}.step{min-width:48px}.row{min-height:48px}.row input[type=range]{height:44px}.row input[type=checkbox]{width:24px;height:24px}.keys{display:none}}
@@ -103,7 +104,7 @@ button,select,input{touch-action:manipulation}
 @media(max-width:560px){
   .controls{grid-template-columns:minmax(0,1fr);gap:4px}.src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.src button{padding:7px 6px}#rec{grid-column:1/-1;min-height:52px}
   .controls>div:not(#loopBox){display:contents}.modeRow{order:1;margin:6px 0}.modes svg{width:48px;height:27px}#loopBox{order:2}.controls .row:has(#att),.controls .row:has(#rel),.controls .row:has(#vol),.controls .row:has(#rev){order:3}
-  header>div:first-child{flex:1 1 0;min-width:0}.tag{font-size:12px}
+  header>div:first-child{flex:1 1 0;min-width:0}.tag{font-size:12px}h1{font-size:20px}h1 span{font-size:12px;margin-left:0}
   #lang{order:1;margin-left:auto;padding:4px 10px}#midi{order:3}
   #tRec,#tPlay,#tOpen,#tSave{flex:1 1 calc(50% - 40px)}
   #status{order:2;flex-basis:100%;font-size:14px;min-height:2.9em}#kb{height:200px}
@@ -118,7 +119,7 @@ button,select,input{touch-action:manipulation}
 </head>
 <body>
 <main>
-<header><div><h1>Ichion Sampler <span lang="ja">一音</span></h1><p class="tag" lang="en">One sound from you. A whole instrument.</p></div><div id="status" role="status">録音するか、音声ファイルを読み込んでください。</div><button id="midi">MIDIキーボードを接続</button><button id="lang" type="button"></button></header>
+<header><div><h1>Ichion Sampler <span>一音サンプラー</span></h1><p class="tag" lang="en">One sound from you. A whole instrument.</p></div><div id="status" role="status">録音するか、音声ファイルを読み込んでください。</div><button id="midi">MIDIキーボードを接続</button><button id="lang" type="button"></button></header>
 <section class="screen">
   <div><div id="note">--</div><div id="detail">音はまだありません</div></div>
   <div class="wavebox"><canvas id="wave" aria-label="波形。両端の線をドラッグして使う範囲を決めます"></canvas><div id="head"></div></div>
@@ -155,8 +156,8 @@ button,select,input{touch-action:manipulation}
     <div class="row"><label for="rev" data-h="rev">リバース<small>逆再生</small></label><input id="rev" type="checkbox"></div>
   </div>
 </section>
-<div class="kbbar"><span class="lab" data-h="oct">オクターブ</span><button class="step" id="octDn" aria-label="鍵盤を1オクターブ下げる">−</button><span class="val" id="octV">C4</span><button class="step" id="octUp" aria-label="鍵盤を1オクターブ上げる">＋</button></div>
-<div id="tip" popover role="dialog" aria-labelledby="tipT"><h2 id="tipT"></h2><p id="tipB"></p><p id="tipTry"></p></div>
+<div class="kbbar"><span class="lab" data-h="oct">オクターブ</span><button class="step" id="octDn" aria-label="鍵盤を1オクターブ下げる" aria-keyshortcuts="Z">−<kbd class="keys">Z</kbd></button><span class="val" id="octV">C4</span><button class="step" id="octUp" aria-label="鍵盤を1オクターブ上げる" aria-keyshortcuts="X">＋<kbd class="keys">X</kbd></button></div>
+<div id="tip" popover role="dialog" aria-labelledby="tipT"><h2 id="tipT"></h2><p id="tipB"></p></div>
 <div id="kb" aria-label="鍵盤"></div>
 <section class="perf" aria-label="演奏">
   <span class="lab" data-h="perf">演奏</span>
@@ -171,7 +172,7 @@ button,select,input{touch-action:manipulation}
 <p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。線はドラッグで動かせます。</p>
 <p class="hint">橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。</p>
 <p class="hint">録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。</p>
-<p class="hint"><span id="ver"></span><span id="recInfo"></span> <button id="diag" class="step" hidden>録音の記録を保存</button></p>
+<p class="hint"><span id="ver"></span><span id="recInfo"></span></p>
 </main>
 <script>
 'use strict';
@@ -180,12 +181,13 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-28h';
+const VERSION='2026-12-28j';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
 /* 英語の文言：日本語の原文を見出しにした辞書 */
 const EN={
+"一音サンプラー": "一音 Sampler",
 "MIDIキーボードを接続": "Connect MIDI keyboard",
 "録音するか、音声ファイルを読み込んでください。": "Record a sound or open an audio file.",
 "音はまだありません": "No sound yet",
@@ -304,9 +306,7 @@ const EN={
 "録音が短すぎました。もう一度どうぞ。": "That was too short. Please try again.",
 "録音しました": "Recorded",
 "録音しましたが、マイクの音がブラウザの拡張機能（ボイスチェンジャーなど）で加工されています。元の声で録るには、拡張機能をオフにして、ページを再読み込みしてください。": "Recorded, but a browser extension (such as a voice changer) is altering the microphone. To record your real voice, turn the extension off and reload this page.",
-"録音の記録を保存": "Save recording report",
 "録音：{0}・{1} Hz・{2}": "Recording: {0}, {1} Hz, {2}",
-"録音の記録を ichion_check.json に保存しました。": "Saved the recording report as ichion_check.json.",
 "「{0}」を読み込んでいます…": "Opening “{0}”…",
 "「{0}」を読み込みました": "Opened “{0}”",
 "「{0}」は読み込めませんでした。WAV、AIFF、MP3、M4Aなどの音声ファイルを選んでください。": "Could not open “{0}”. Choose an audio file such as WAV, AIFF, MP3 or M4A.",
@@ -325,25 +325,26 @@ const EN={
 "ルートキー {0} の情報をつけて書き出しました。": "Exported with root key {0}.",
 "見本の音を用意しました": "Sample sound loaded",
 "音量をもとに、使う範囲を {0} 秒に設定しました。": "Range set to {0} s based on loudness.",
-"試してみよう：": "Try it: ",
 "{0}の解説": "About {0}",
 "ここに放すと読み込みます": "Drop to open"
 };
-const HELP_EN={"perf": ["Performance, MIDI and scores", "Records which keys you play, how hard and when, so you can play it back later. Because it stores the playing rather than the sound, you can change the sound or settings afterwards and hear the same performance again. A MIDI file (.mid) is the same kind of record. MusicXML scores (.musicxml, .mxl) exported from notation software are played too, including repeats and dynamics. Exporting gives you an audio file (WAV) played with the current sound.", "Record a performance, then record a different sound and press Play. The same playing comes back with a completely different voice."], "root": ["Root key", "The key your recording is assigned to. The further a key is from the root, the more the pitch is changed from the original sound. An orange dot marks it on the keyboard.", "Compare keys near the root with keys two octaves away and listen to how natural they sound."],
-"mode": ["Pitch correction", "Moves your sound to the nearest note of equal temperament, the tuning commonly used on pianos, which divides the octave into 12 equal semitones.", "Record your voice, then switch this off and on while playing along with another instrument."],
-"det": ["Detected pitch", "The pitch is found automatically, but some sounds are read an octave too high or too low, depending on the strength of their harmonics. The formant setting relies on this pitch, so an error also makes the timbre unnatural. Use these buttons to correct it.", "Sing one note, find it on another instrument, and compare it with the note name on screen."],
-"flat": ["Flatten pitch", "Reduces pitch movement within the sound, such as vibrato, drift, or a scoop at the start. At 100% the pitch becomes almost straight. Lower values keep some of the natural movement.", "Record your voice and compare 0%, 50% and 100%. When does it start to sound like a machine?"],
-"nz": ["Split noise", "Separates the sound into harmonics, which carry the pitch, and everything else: breath, room sound and hiss. Move the slider right to turn the noise down. Consonants and the scrape or pluck of a string also count as noise, so high values soften them. “Noise only” plays just the part that was split off.", "Press “Noise only” to hear how much breath your voice contains."],
-"fmt": ["Formant", "Parts of a sound that are strengthened by the resonance of a throat and mouth, or of an instrument’s body. They make “ah” differ from “ee” and give each voice its character. “Stays the same” keeps the timbre close to the original on every key. “Follows the pitch” moves it too, so high keys sound like a tiny creature.", "Record your voice and switch between the two while playing high keys."],
-"a4": ["Reference pitch (A4)", "The pitch of A4, which everything else is tuned to. Hertz (Hz) counts vibrations per second. The international standard is 440 Hz, but ensembles often use others, such as 442 Hz.", "Match the instruments you are playing with."],
-"fine": ["Fine tune and cents", "A cent is one hundredth of a semitone. “Off by” shows how far your sound was from the nearest note.", "Play the same note as another instrument and move the slider. The speed of the beating changes."],
-"play": ["Playback and loops", "Chooses what happens when you press a key. A loop repeats part of the sound so that a short sound can last as long as you like. The arrows show the direction of play between the two blue lines.", "Hold a key and watch the white line move across the waveform."],
-"loop": ["Loop range (start and end)", "Where the repeat begins and ends. Drag the blue lines in the lower half of the waveform. The lines snap to points where the waveform crosses zero, and the loudness of both ends is matched, so the join is hard to hear. A section with steady timbre sustains most naturally.", "Make the range very short and it starts to sound like a synthesizer."],
-"xf": ["Crossfade", "Overlaps the end and the start of the loop, fading one out while the other fades in. This hides clicks and sudden changes at the join.", "Set it to 0 ms and compare how the join sounds."],
-"att": ["Attack", "The time from pressing a key until the sound reaches full loudness. Short is crisp; long fades in gently. A millisecond (ms) is one thousandth of a second.", "Try a long attack on a hand clap. It changes character completely."],
-"rel": ["Release", "The time a sound takes to fade after you let go of the key. Short stops at once; long leaves a tail.", "Use a long release with a loop to connect chords smoothly."],
-"rev": ["Reverse", "Plays the whole sound backward, so a sound that fades away becomes one that swells. The “Backward” loop is different: it only reverses the part between the blue lines.", "Try it on a hand clap or a plucked string."],
-"oct": ["Octave", "The distance between a note and the next one with the same name. Going up an octave doubles the number of vibrations per second. These buttons shift the keyboard one octave at a time.", "A3 is 220 Hz and A4 is 440 Hz (with a 440 Hz reference pitch)."]};
+const HELP_EN={
+"perf": ["Performance, MIDI and scores", "Records which keys you play, how hard and when, so you can play it back later. Because it stores the playing rather than the sound, you can change the sound or settings afterwards and hear the same performance again. A MIDI file (.mid) is the same kind of record. MusicXML scores (.musicxml, .mxl) exported from notation software are played too, including repeats and dynamics. Exporting gives you an audio file (WAV) played with the current sound."],
+"root": ["Root key", "The key your recording is assigned to. The further a key is from the root, the more the pitch is changed from the original sound. An orange dot marks it on the keyboard."],
+"mode": ["Pitch correction", "Moves your sound to the nearest note of equal temperament, the tuning commonly used on pianos, which divides the octave into 12 equal semitones."],
+"det": ["Detected pitch", "The pitch is found automatically, but some sounds are read an octave too high or too low, depending on the strength of their harmonics. The formant setting relies on this pitch, so an error also makes the timbre unnatural. Use these buttons to correct it."],
+"flat": ["Flatten pitch", "Reduces pitch movement within the sound, such as vibrato, drift, or a scoop at the start. At 100% the pitch becomes almost straight. Lower values keep some of the natural movement."],
+"nz": ["Split noise", "Separates the sound into harmonics, which carry the pitch, and everything else: breath, room sound and hiss. Move the slider right to turn the noise down. Consonants and the scrape or pluck of a string also count as noise, so high values soften them. “Noise only” plays just the part that was split off."],
+"fmt": ["Formant", "Parts of a sound that are strengthened by the resonance of a throat and mouth, or of an instrument’s body. They make “ah” differ from “ee” and give each voice its character. “Stays the same” keeps the timbre close to the original on every key. “Follows the pitch” moves it too, so high keys sound like a tiny creature."],
+"a4": ["Reference pitch (A4)", "The pitch of A4, which everything else is tuned to. Hertz (Hz) counts vibrations per second. The international standard is 440 Hz, but ensembles often use others, such as 442 Hz."],
+"fine": ["Fine tune and cents", "A cent is one hundredth of a semitone. “Off by” shows how far your sound was from the nearest note."],
+"play": ["Playback and loops", "Chooses what happens when you press a key. A loop repeats part of the sound so that a short sound can last as long as you like. The arrows show the direction of play between the two blue lines."],
+"loop": ["Loop range (start and end)", "Where the repeat begins and ends. Drag the blue lines in the lower half of the waveform. The lines snap to points where the waveform crosses zero, and the loudness of both ends is matched, so the join is hard to hear. A section with steady timbre sustains most naturally."],
+"xf": ["Crossfade", "Overlaps the end and the start of the loop, fading one out while the other fades in. This hides clicks and sudden changes at the join."],
+"att": ["Attack", "The time from pressing a key until the sound reaches full loudness. Short is crisp; long fades in gently. A millisecond (ms) is one thousandth of a second."],
+"rel": ["Release", "The time a sound takes to fade after you let go of the key. Short stops at once; long leaves a tail."],
+"rev": ["Reverse", "Plays the whole sound backward, so a sound that fades away becomes one that swells. The “Backward” loop is different: it only reverses the part between the blue lines."],
+"oct": ["Octave", "The distance between a note and the next one with the same name. Going up an octave doubles the number of vibrations per second. These buttons shift the keyboard one octave at a time."]};
 let LANG='ja';
 function tr(k,...a){return(LANG==='en'?EN[k]??k:k).replace(/\{(\d)\}/g,(m,i)=>a[i]);}
 let ctx,master,vib;
@@ -823,7 +824,7 @@ function load(x,sr,label,fromRec=false){
   const max=sr*30,cut=x.length>max;if(cut)x=x.slice(0,max);
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
   if(pk<.003){say('ほとんど無音でした。マイクの選択と入力音量を確認してください。',true);return false;}
-  S.id++;S.fromRec=fromRec;if(!fromRec){S.check=null;recInfo();}if(!rec)setRec(idleRec());
+  S.id++;S.fromRec=fromRec;if(!fromRec){S.mic=null;recInfo();}if(!rec)setRec(idleRec());
   S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);snapEnds();S.manual=S.loopManual=false;S.octFix=0;
   $('solo').setAttribute('aria-pressed',false);S.contour=analyse(x,sr);
   summarise();autoRoot();S.base=clamp(Math.floor(S.root/12)*12,24,96);
@@ -846,7 +847,7 @@ async function startRec(){
     if(rec!==my){my.stream.getTracks().forEach(t=>t.stop());return;}
     const c=await micContext(my);
     if(rec!==my){my.stream.getTracks().forEach(t=>t.stop());closeMic(my);return;}
-    const mt=my.stream.getAudioTracks()[0];my.mic=mt?.label;{const{deviceId,groupId,...q}=mt?.getSettings?.()||{};my.set=q;}
+    const mt=my.stream.getAudioTracks()[0];my.mic=mt?.label;
     my.sr=c.sampleRate;my.src=c.createMediaStreamSource(my.stream);
     await tap(my,c);
     if(rec!==my){my.src.disconnect();my.node.disconnect();closeMic(my);return;}
@@ -887,16 +888,15 @@ function keepTape(r){
   }catch(e){r.mr=null;}
 }
 async function readTape(r){
-  if(!r.mr){r.why='no recorder';return null;}
+  if(!r.mr)return null;
   try{
     const sec=(performance.now()-r.m0)/1000;if(r.mr.state!=='inactive')r.mr.stop();
-    const blob=await Promise.race([r.tape,new Promise(f=>setTimeout(()=>f(null),3000))]);if(!blob?.size){r.why='empty';return null;}
+    const blob=await Promise.race([r.tape,new Promise(f=>setTimeout(()=>f(null),3000))]);if(!blob?.size)return null;
     const b=await audio().decodeAudioData(await blob.arrayBuffer()),x=new Float32Array(b.length);
-    if(!(Math.abs(b.duration-sec)<Math.max(.25,sec*.15))){r.why='length '+b.duration.toFixed(3);r.wall=sec;return null;}
-    r.wall=+sec.toFixed(3);
+    if(!(Math.abs(b.duration-sec)<Math.max(.25,sec*.15)))return null;
     for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=d[i]/b.numberOfChannels;}
     return{x,sr:b.sampleRate};
-  }catch(e){r.why=String(e);return null;}
+  }catch(e){return null;}
 }
 async function tap(r,c){
   const mute=c.createGain();mute.gain.value=0;mute.connect(c.destination);
@@ -934,8 +934,7 @@ async function stopRec(auto){
   const id=S.id,tape=await readTape(r);free();
   if(rec||S.id!==id)return; // 待つ間に別の録音や読み込みが始まった
   const got=(r.t1-r.t0)/1000,tapSr=trueRate(r.sr,r.len-r.n0,got),tap=new Float32Array(r.len);let p=0;for(const c of r.chunks){tap.set(c,p);p+=c.length;}
-  const all=tape?tape.x:tap,sr=tape?tape.sr:tapSr;S.via=tape?'tape':'tap';
-  S.check={r,tape,tap,tapSr,got,rate:+((r.len-r.n0)/got).toFixed(0)};
+  const all=tape?tape.x:tap,sr=tape?tape.sr:tapSr;S.mic={name:r.mic,sr,via:tape?'A':'B'};
   // 開始・停止時のクリック音を避ける
   const a=Math.floor(sr*.12),b=all.length-(auto===true?0:Math.floor(sr*.1));
   if(b-a<sr*.05){show();return say('録音が短すぎました。もう一度どうぞ。',true);}
@@ -944,20 +943,8 @@ async function stopRec(auto){
   else if(/DestinationNode/.test(r.mic||''))say('録音しましたが、マイクの音がブラウザの拡張機能（ボイスチェンジャーなど）で加工されています。元の声で録るには、拡張機能をオフにして、ページを再読み込みしてください。',true);
   recInfo();
 }
-/* 録音の記録：不具合を調べるため、2つの方式で録れた音と機器の情報を、本人が選んだときだけファイルに保存する */
-function recInfo(){
-  const c=S.check;$('diag').hidden=!c;$('recInfo').textContent=c?'　'+tr('録音：{0}・{1} Hz・{2}',c.r.mic||'?',c.tape?c.tape.sr:c.tapSr,c.tape?'A':'B'):'';
-}
-function diagnosis(){
-  const c=S.check,r=c.r,b64=x=>{const q=new Int16Array(x.length);for(let i=0;i<x.length;i++)q[i]=Math.round(clamp(x[i],-1,1)*32767);const u=new Uint8Array(q.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s);};
-  const hz=(x,sr)=>{const v=analyse(x,sr).filter(f=>f.clarity>.75).map(f=>f.hz).sort((a,b)=>a-b);return v.length?+v[v.length>>1].toFixed(1):null;};
-  return JSON.stringify({version:VERSION,time:new Date().toISOString(),page:location.protocol+'//'+location.host,agent:navigator.userAgent,
-    mic:r.mic,settings:r.set,playRate:ctx.sampleRate,playLatency:ctx.baseLatency,node:r.node?.constructor.name,type:r.mr?.mimeType,wall:r.wall,why:r.why,
-    tape:c.tape&&{sr:c.tape.sr,sec:+(c.tape.x.length/c.tape.sr).toFixed(3),hz:hz(c.tape.x,c.tape.sr)},
-    tap:{sr:c.tapSr,claimed:r.sr,arrived:c.rate,sec:+c.got.toFixed(3),hz:hz(c.tap,c.tapSr)},
-    app:{via:S.via,sr:S.sr,hz:S.pitch&&+S.pitch.hz.toFixed(1),root:S.root,octFix:S.octFix,start:S.start,end:S.end,tune:S.tune,mode:$('mode').value,flat:$('flat').value,nz:$('nz').value,fmt:$('fmt').value,play:$('play').value,rev:$('rev').checked},
-    tapeData:c.tape?b64(c.tape.x):null,tapData:b64(c.tap)});
-}
+/* 使ったマイクの表示：ボイスチェンジャーなどで音が変わったときの手がかりになる */
+function recInfo(){const m=S.mic;$('recInfo').textContent=m?'　'+tr('録音：{0}・{1} Hz・{2}',m.name||'?',m.sr,m.via):'';}
 
 /* ---------- ファイル ---------- */
 async function openFile(f){
@@ -1037,7 +1024,7 @@ function setCap(i,t){
   if(!t||!/^[!-~]$/.test(t))return;t=t.toUpperCase();if(CAPS[i]===t)return;CAPS[i]=t;
   const el=document.querySelector('.k[data-n="'+(S.base+i)+'"] .keys');if(el)el.textContent=t;
 }
-async function readLayout(){try{const m=await navigator.keyboard.getLayoutMap();CODES.forEach((c,i)=>setCap(i,m.get(c)));}catch(e){}}
+async function readLayout(){try{const m=await navigator.keyboard.getLayoutMap();CODES.forEach((c,i)=>setCap(i,m.get(c)));for(const[b,c]of[['octDn','KeyZ'],['octUp','KeyX']]){const t=m.get(c);if(/^[!-~]$/.test(t||''))$(b).querySelector('kbd').textContent=t.toUpperCase();}}catch(e){}}
 readLayout();addEventListener('focus',readLayout);
 const down=new Map(),bends=new Set();let tabAt=0,tabOn=false;
 const bendKey=()=>(bends.has('2')?2:0)-(bends.has('1')?2:0);
@@ -1506,7 +1493,6 @@ $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObje
 $('rec').onclick=()=>startRec();
 $('open').onclick=()=>$('file').click();
 $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
-$('diag').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagnosis()],{type:'application/json'}));a.download='ichion_check.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('録音の記録を ichion_check.json に保存しました。');};
 $('demo').onclick=()=>{if(rec)stopRec();const c=audio();load(demo(c.sampleRate),c.sampleRate,()=>tr('見本の音を用意しました'));};
 $('auto').onclick=()=>{if(!S.raw||rec)return;[S.start,S.end]=autoRange(S.raw,S.sr);snapEnds();reread();const len=((S.end-S.start)/S.sr).toFixed(2);say(()=>tr('音量をもとに、使う範囲を {0} 秒に設定しました。',len));};
 $('midi').onclick=connectMidi;
@@ -1536,31 +1522,31 @@ function outs(){$('xfO').textContent=$('xf').value+' ms';$('flatO').textContent=
 for(const i of['flat','nz','fine','att','rel','vol','xf'])$(i).oninput=()=>{outs();if(i==='fine'&&ctx)tune();if(i==='vol')setVol();};
 /* ---------- 用語の解説 ---------- */
 const HELP={
-perf:['演奏の録音・MIDI・楽譜','弾いた鍵盤、強さ、タイミングを記録して、あとで再生できます。音そのものではなく弾き方を記録するので、録音したあとに音色や設定を変えて、同じ演奏を鳴らし直せます。MIDIファイル（.mid）も同じ「弾き方の記録」です。楽譜作成ソフトから書き出したMusicXML（.musicxml、.mxl）も、くり返しや強弱を読み取って演奏します。書き出すと、いまの音で演奏した音声ファイル（WAV）になります。','演奏を録音したあと、別の音を録って「再生」を押してみましょう。同じ演奏が、まったく違う音で鳴ります。'],
-root:['ルートキー（Root key）','録った音を割り当てる、基準の鍵盤です。ここから離れた鍵盤ほど、元の音から高さを大きく変えて鳴らします。鍵盤では橙の点で示します。','ルートキーの近くと、2オクターブ離れた鍵盤を弾き比べると、音の自然さが違います。'],
-det:['音程の判定','録った音の高さは自動で調べますが、倍音の強さによっては、1オクターブ上や下と判定することがあります。フォルマントの処理はこの高さをもとに行うので、判定がずれると音色も不自然になります。そのときは、このボタンで直してください。','声を1音録り、同じ高さをほかの楽器で探して、画面の音名と比べてみましょう。'],
-flat:['音程を平坦化','ビブラートや、だんだん下がる音程、出だしのしゃくりなど、音の途中の高さの揺れを減らします。100%でほぼまっすぐになり、小さくすると自然な揺れが残ります。','声を録って、0%、50%、100%を聞き比べましょう。どこから機械の声のように感じるでしょうか。'],
-nz:['ノイズ分離','音を、高さを感じさせる成分（倍音）と、それ以外の成分（息、部屋の音、「サー」という雑音など）に分けます。右へ動かすほどノイズが小さくなります。子音や、弦をはじく音・擦れる音もノイズに含まれるので、上げすぎるとやわらかくぼやけた音になります。「ノイズだけ」を押すと、分けたノイズだけを聞けます。','「ノイズだけ」を押して、自分の声に息の音がどれくらい含まれているか聞いてみましょう。'],
-mode:['ピッチ補正（Pitch correction）','録った音の高さを、平均律の一番近い音に合わせます。平均律は、1オクターブを12の等しい半音に分けた音の並びで、ピアノなどで広く使われています。','声を録って「補正しない」と切り替え、ほかの楽器と一緒に鳴らしてみましょう。'],
-fmt:['フォルマント（Formant）','のどや口、楽器の胴などの響きで強まる音の成分です。「あ」と「い」の違いや、その人らしい音色を作ります。「保持」は、高さを変えても元の音色に近いまま。「変化」は音色も一緒に動き、高い鍵盤ほど小さな生き物のような声になります。','声を録り、高い鍵盤を弾きながら2つを切り替えてみましょう。'],
-a4:['基準ピッチ（A4）','音を合わせる基準になる、A4（ラ）の高さです。1秒間に振動する回数をヘルツ（Hz）で表します。国際的な標準は440Hzですが、合奏では442Hzなどもよく使われます。','一緒に演奏する楽器の基準に合わせてください。'],
-fine:['微調整とセント（Cent）','セントは音の高さの細かな単位で、半音の100分の1です。画面の「ずれ」は、録った音が一番近い音から何セント離れていたかを表します。','ほかの楽器と同じ音を鳴らしながら動かすと、うなりの速さが変わります。'],
-play:['鳴らし方とループ（Loop）','鍵盤を押したときに、音をどう再生するかを選びます。ループは音の一部をくり返して、短い音を長く伸ばす方法です。青い2本線の間を、矢印の向きに再生します。','鍵盤を押したままにして、波形の上を動く白い線を見てみましょう。'],
-loop:['ループ範囲（Loop start / end）','くり返しの始まりと終わりです。波形の下半分で、青い線をドラッグすると動かせます。線は、切れ目になりにくい位置（波形が0を横切る点）へ自動で寄り、始まりと終わりの音量差もそろえます。音色が安定した部分を選ぶと、さらに自然に伸びます。','範囲をごく短くすると、シンセサイザーのような音になります。'],
-xf:['クロスフェード（Crossfade）','ループの終わりと始まりを少し重ね、片方を小さくしながら、もう片方を大きくしてつなぐ方法です。つなぎ目の「プチッ」という音や、急な変化を目立たなくします。','0 msにして、つなぎ目の聞こえ方を比べてみましょう。'],
-att:['アタック（Attack）','鍵盤を押してから、音が十分な大きさになるまでの時間です。短いと歯切れよく、長いとふわっと鳴り始めます。msは1000分の1秒です。','手拍子のような音でも、長くすると印象が大きく変わります。'],
-rel:['リリース（Release）','鍵盤を離してから、音が消えるまでの時間です。短いとすぐ止まり、長いと余韻が残ります。','ループと組み合わせて長くすると、和音がなめらかにつながります。'],
-rev:['リバース（Reverse）','録った音全体を、終わりから逆向きに再生します。減衰する音は、だんだん大きくなる音に変わります。ループの「逆向き」は、青い線の間だけを逆にする機能です。','手拍子や弦の音で試すと、違いがよく分かります。'],
-oct:['オクターブ（Octave）','同じ音名で、隣り合う高さどうしの隔たりです。1オクターブ上がると、振動する回数は2倍になります。ここでは、弾ける鍵盤の範囲を1オクターブずつ動かします。','A3は220Hz、A4は440Hzです（基準ピッチが440Hzのとき）。']};
+perf:['演奏の録音・MIDI・楽譜','弾いた鍵盤、強さ、タイミングを記録して、あとで再生できます。音そのものではなく弾き方を記録するので、録音したあとに音色や設定を変えて、同じ演奏を鳴らし直せます。MIDIファイル（.mid）も同じ「弾き方の記録」です。楽譜作成ソフトから書き出したMusicXML（.musicxml、.mxl）も、くり返しや強弱を読み取って演奏します。書き出すと、いまの音で演奏した音声ファイル（WAV）になります。'],
+root:['ルートキー（Root key）','録った音を割り当てる、基準の鍵盤です。ここから離れた鍵盤ほど、元の音から高さを大きく変えて鳴らします。鍵盤では橙の点で示します。'],
+det:['音程の判定','録った音の高さは自動で調べますが、倍音の強さによっては、1オクターブ上や下と判定することがあります。フォルマントの処理はこの高さをもとに行うので、判定がずれると音色も不自然になります。そのときは、このボタンで直してください。'],
+flat:['音程を平坦化','ビブラートや、だんだん下がる音程、出だしのしゃくりなど、音の途中の高さの揺れを減らします。100%でほぼまっすぐになり、小さくすると自然な揺れが残ります。'],
+nz:['ノイズ分離','音を、高さを感じさせる成分（倍音）と、それ以外の成分（息、部屋の音、「サー」という雑音など）に分けます。右へ動かすほどノイズが小さくなります。子音や、弦をはじく音・擦れる音もノイズに含まれるので、上げすぎるとやわらかくぼやけた音になります。「ノイズだけ」を押すと、分けたノイズだけを聞けます。'],
+mode:['ピッチ補正（Pitch correction）','録った音の高さを、平均律の一番近い音に合わせます。平均律は、1オクターブを12の等しい半音に分けた音の並びで、ピアノなどで広く使われています。'],
+fmt:['フォルマント（Formant）','のどや口、楽器の胴などの響きで強まる音の成分です。「あ」と「い」の違いや、その人らしい音色を作ります。「保持」は、高さを変えても元の音色に近いまま。「変化」は音色も一緒に動き、高い鍵盤ほど小さな生き物のような声になります。'],
+a4:['基準ピッチ（A4）','音を合わせる基準になる、A4（ラ）の高さです。1秒間に振動する回数をヘルツ（Hz）で表します。国際的な標準は440Hzですが、合奏では442Hzなどもよく使われます。'],
+fine:['微調整とセント（Cent）','セントは音の高さの細かな単位で、半音の100分の1です。画面の「ずれ」は、録った音が一番近い音から何セント離れていたかを表します。'],
+play:['鳴らし方とループ（Loop）','鍵盤を押したときに、音をどう再生するかを選びます。ループは音の一部をくり返して、短い音を長く伸ばす方法です。青い2本線の間を、矢印の向きに再生します。'],
+loop:['ループ範囲（Loop start / end）','くり返しの始まりと終わりです。波形の下半分で、青い線をドラッグすると動かせます。線は、切れ目になりにくい位置（波形が0を横切る点）へ自動で寄り、始まりと終わりの音量差もそろえます。音色が安定した部分を選ぶと、さらに自然に伸びます。'],
+xf:['クロスフェード（Crossfade）','ループの終わりと始まりを少し重ね、片方を小さくしながら、もう片方を大きくしてつなぐ方法です。つなぎ目の「プチッ」という音や、急な変化を目立たなくします。'],
+att:['アタック（Attack）','鍵盤を押してから、音が十分な大きさになるまでの時間です。短いと歯切れよく、長いとふわっと鳴り始めます。msは1000分の1秒です。'],
+rel:['リリース（Release）','鍵盤を離してから、音が消えるまでの時間です。短いとすぐ止まり、長いと余韻が残ります。'],
+rev:['リバース（Reverse）','録った音全体を、終わりから逆向きに再生します。減衰する音は、だんだん大きくなる音に変わります。ループの「逆向き」は、青い線の間だけを逆にする機能です。'],
+oct:['オクターブ（Octave）','同じ音名で、隣り合う高さどうしの隔たりです。1オクターブ上がると、振動する回数は2倍になります。ここでは、弾ける鍵盤の範囲を1オクターブずつ動かします。']};
 const tip=$('tip');let tipBy=null,wasOpen=false;
 const tipOn=b=>!!tip.showPopover&&tipBy===b&&tip.matches(':popover-open');
 tip.addEventListener('toggle',e=>{if(e.newState==='closed'){tipBy?.setAttribute('aria-expanded','false');}});
 function help(b,k){
   const again=wasOpen||tipOn(b);wasOpen=false;
   if(again){if(tipOn(b))tip.hidePopover();return;}
-  const[t,d,y]=(LANG==='en'?HELP_EN:HELP)[k];
-  if(!tip.showPopover)return alert(t+'\n\n'+d+'\n\n'+tr('試してみよう：')+y);
-  $('tipT').textContent=t;$('tipB').textContent=d;$('tipTry').textContent=tr('試してみよう：')+y;
+  const[t,d]=(LANG==='en'?HELP_EN:HELP)[k];
+  if(!tip.showPopover)return alert(t+'\n\n'+d);
+  $('tipT').textContent=t;$('tipB').textContent=d;
   tipBy=b;if(!tip.matches(':popover-open'))tip.showPopover();b.setAttribute('aria-expanded','true');
   const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,W=document.documentElement.clientWidth;
   tip.style.left=clamp(r.left-20,12,W-w-12)+'px';
