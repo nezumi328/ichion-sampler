@@ -46,7 +46,7 @@ button:disabled{opacity:.45;cursor:default}
 .step{padding:4px 12px}
 .row small{display:block;font-size:11px;line-height:1.2;opacity:.85}
 .row>label,.row>.lab{width:92px;font-size:13px;line-height:1.25;white-space:nowrap}
-#nzO{width:42px}#solo{font-size:12px;padding:4px 7px}#solo[aria-pressed=true]{background:var(--screen);border-color:var(--screen);color:#fff}
+#nzO{width:42px}#evenO{width:auto;margin-left:auto;white-space:nowrap}#solo{font-size:12px;padding:4px 7px}#solo[aria-pressed=true]{background:var(--screen);border-color:var(--screen);color:#fff}
 .row .step{white-space:nowrap;padding:4px 10px}.row .val{min-width:36px}#vol{margin-left:24px}
 .q{flex:none;position:relative;width:20px;height:20px;min-height:0;padding:0;border-radius:50%;font-size:12px;line-height:1;color:var(--sub);background:none;margin-left:-4px}
 .q::after{content:"";position:absolute;inset:-10px -8px}
@@ -111,7 +111,7 @@ button,select,input{touch-action:manipulation}
 }
 @media(max-width:560px){
   .controls{grid-template-columns:minmax(0,1fr);gap:4px}.src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.src button{padding:7px 6px}#rec{grid-column:1/-1;min-height:52px}
-  .controls>div:not(#loopBox){display:contents}.modeRow{order:1;margin:6px 0}.modes svg{width:48px;height:27px}#loopBox{order:2}.controls .row:has(#att),.controls .row:has(#rel),.controls .row:has(#vol),.controls .row:has(#rev){order:3}
+  .controls>div:not(#loopBox){display:contents}.modeRow{order:1;margin:6px 0}.modes svg{width:48px;height:27px}#loopBox{order:2}.controls .row:has(#att),.controls .row:has(#rel),.controls .row:has(#vol),.controls .row:has(#rev),.controls .row:has(#even){order:3}
   .kbbar{flex-direction:column-reverse;align-items:stretch;flex-wrap:nowrap}#br{flex:1;height:36px}.kbrow{gap:6px}.bender{width:34px}
   header>div:first-child{flex:1 1 0;min-width:0}.tag{font-size:12px}h1{font-size:20px}h1 span{font-size:12px;margin-left:0}
   #lang{order:1;margin-left:auto;padding:4px 10px}#midi{order:3}
@@ -162,6 +162,7 @@ button,select,input{touch-action:manipulation}
     <div class="row"><label for="att" data-h="att">アタック<small>立ち上がり</small></label><input id="att" type="range" min="0" max="1000" value="2"><output id="attO"></output></div>
     <div class="row"><label for="rel" data-h="rel">リリース<small>余韻</small></label><input id="rel" type="range" min="10" max="3000" value="180"><output id="relO"></output></div>
     <div class="row"><label for="vol">音量</label><input id="vol" type="range" min="0" max="100" value="75"><output id="volO"></output></div>
+    <div class="row"><label for="even" data-h="even">音量をそろえる<small>音域の差をなくす</small></label><input id="even" type="checkbox" checked><output id="evenO">−16 LUFS</output></div>
     <div class="row"><label for="rev" data-h="rev">リバース<small>逆再生</small></label><input id="rev" type="checkbox"></div>
   </div>
 </section>
@@ -190,7 +191,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-28o';
+const VERSION='2026-12-28p';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -287,6 +288,8 @@ const EN={
 "余韻": "fade-out time",
 "音量": "Volume",
 "リバース": "Reverse",
+"音量をそろえる": "Even loudness",
+"音域の差をなくす": "on every key",
 "ピッチベンドホイール": "Pitch bend wheel",
 "ベンド": "Bend",
 "モジュレーションホイール（ビブラートの深さ）": "Modulation wheel (vibrato depth)",
@@ -358,6 +361,7 @@ const HELP_EN={
 "att": ["Attack", "The time from pressing a key until the sound reaches full loudness. Short is crisp; long fades in gently. A millisecond (ms) is one thousandth of a second."],
 "rel": ["Release", "The time a sound takes to fade after you let go of the key. Short stops at once; long leaves a tail."],
 "bend": ["Pitch bend and modulation", "Move the Bend wheel to the left of the keyboard up or down to slide the pitch of the sounding notes. It springs back when you let go. The range is how far the pitch moves at the end of the wheel: 2 semitones is a whole tone, 12 is one octave and 24, the maximum, is two octaves. Keys 1 and 2 and the wheel on a MIDI keyboard use the same range. While you bend, timbre and speed move with the pitch even if formants are set to stay the same. The MOD wheel next to it sets the depth of vibrato, a small regular wobble in pitch. It stays where you leave it; double-click to return it to zero. Keys 3 to 8 change it too."],
+"even": ["Even loudness (LUFS)", "Measures how loud each key sounds and adjusts it so that every register is equally loud. LUFS is an international unit for loudness as the ear perceives it, also used in broadcasting and streaming. Each note is set to −16 LUFS. Differences in how hard you play are kept. A sound with a very sharp attack may end up slightly quieter, to avoid distortion. Turn this off to go back to the original differences."],
 "rev": ["Reverse", "Plays the whole sound backward, so a sound that fades away becomes one that swells. The “Backward” loop is different: it only reverses the part between the blue lines."],
 "oct": ["Octave", "The distance between a note and the next one with the same name. Going up an octave doubles the number of vibrations per second. These buttons shift the keyboard one octave at a time."]};
 let LANG='ja';
@@ -764,7 +768,7 @@ function keptVoice(note){
 function prewarm(){
   cache.clear();clearTimeout(warm);if(!S.buf||!keeping()||S.dry.length>S.sr*10)return;
   const q=[];for(let i=0;i<18;i++)q.push(S.base+i);for(let i=1;i<=12;i++)q.push(S.base-i);
-  const go=()=>{if(!q.length||!keeping())return;keptVoice(q.shift());warm=setTimeout(go,8);};
+  const go=()=>{if(!q.length||!keeping())return;const n=q.shift();lift(n,keptVoice(n));warm=setTimeout(go,8);};
   warm=setTimeout(go,150);
 }
 function rebuild(){
@@ -785,7 +789,7 @@ function rebuild(){
   tune();$('save').disabled=$('auto').disabled=false;recut();perfUI();
 }
 function tune(){
-  S.gen++;
+  S.gen++;lifts.clear();
   const fix=S.pitch&&$('mode').value==='static'?-S.pitch.cents:0;
   S.tune=2**((fix+ +$('fine').value)/1200);
   for(const v of voices)if(!v.kept)v.src.playbackRate.setTargetAtTime(rateOf(v.note),ctx.currentTime,.01);
@@ -979,6 +983,33 @@ function demo(sr,hz=224,vib=.25){
   return x;
 }
 
+/* ---------- 音量をそろえる ---------- */
+/* ITU-R BS.1770 のK特性で、400ミリ秒ごとの音量（モメンタリー）の最大値を測る。fs は「鳴らすときの速さ」を掛けた標本化周波数 */
+function loud(d,fs,lp){
+  const bq=(f,Q,sh)=>{const K=Math.tan(Math.PI*Math.min(f/fs,.45)),a0=1+K/Q+K*K,V=10**(3.999843853973347/20),W=V**.4996667741545416;
+    return[...(sh?[(V+W*K/Q+K*K)/a0,2*(K*K-V)/a0,(V-W*K/Q+K*K)/a0]:[1,-2,1]),2*(K*K-1)/a0,(1-K/Q+K*K)/a0];};
+  const[b0,b1,b2,a1,a2]=bq(1681.974450955533,.7071752369554196,1),[,,,c1,c2]=bq(38.13547087602444,.5003270373238773);
+  const n=Math.min(lp?Math.max(lp.le,Math.ceil(fs)):d.length,Math.ceil(fs*10),2e6),h=Math.round(fs*.1),e=[];
+  let u1=0,u2=0,v1=0,v2=0,s=0,c=0,pk=0,p=0;
+  for(let i=0;i<n;i++){
+    const x=d[p++];if(lp&&p>=lp.le)p=lp.ls;
+    const w=x-a1*u1-a2*u2,y=b0*w+b1*u1+b2*u2;u2=u1;u1=w;
+    const q=y-c1*v1-c2*v2,z=q-2*v1+v2;v2=v1;v1=q;
+    s+=z*z;if(x>pk)pk=x;else if(-x>pk)pk=-x;if(++c===h){e.push(s);s=c=0;}
+  }
+  e.push(s);let m=0;for(let i=0;i<e.length;i++)m=Math.max(m,e[i]+(e[i-1]||0)+(e[i-2]||0)+(e[i-3]||0));
+  return{L:m>0?-.691+10*Math.log10(m/(4*h)):-99,pk};
+}
+const LUFS=-16,lifts=new Map();
+/* 鍵盤ごとの倍率。元のピークを 1.5 倍（鳴らすときの強さと音量を掛けると約 0.5）までに抑え、割れを防ぐ */
+function lift(note,e){
+  if(!$('even').checked)return 1;
+  const k=note-S.root;let g=lifts.get(k);
+  if(g===undefined){const m=loud(e.buf.getChannelData(0),S.sr*noteRate(note),e.loop);g=m.pk>1e-4?Math.min(10**((LUFS-m.L)/20),1.5/m.pk):1;lifts.set(k,g);}
+  return g;
+}
+$('even').onchange=()=>{S.gen++;if(S.buf)recut();};
+
 /* ---------- 発音 ---------- */
 const voices=new Set();
 function on(note,vel=.8,by='key'){
@@ -990,7 +1021,7 @@ function on(note,vel=.8,by='key'){
   const src=c.createBufferSource(),g=c.createGain(),t=c.currentTime;
   src.buffer=e.buf;src.playbackRate.value=kept?bendRate():rateOf(note);
   if(e.loop){src.loop=true;src.loopStart=e.loop.ls/S.sr;src.loopEnd=e.loop.le/S.sr;}
-  const a=+$('att').value/1000,l=vel*vel*.9+.05;
+  const a=+$('att').value/1000,l=(vel*vel*.9+.05)*lift(note,e);
   g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(l,t,Math.max(.0005,a/3));
   if(src.detune)vib.connect(src.detune);
   src.connect(g).connect(master);src.start(t);
@@ -1177,7 +1208,7 @@ function pvoice(o){
   const src=c.createBufferSource(),g=c.createGain();src.buffer=e.buf;src.playbackRate.value=noteRate(o.n);
   if(e.loop){src.loop=true;src.loopStart=e.loop.ls/S.sr;src.loopEnd=e.loop.le/S.sr;}
   if(src.detune){b.b.connect(src.detune);b.v.connect(src.detune);}
-  g.gain.value=0;g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(o.v*o.v*.9+.05,t,Math.max(.0005,+$('att').value/3000));
+  g.gain.value=0;g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime((o.v*o.v*.9+.05)*lift(o.n,e),t,Math.max(.0005,+$('att').value/3000));
   src.connect(g).connect(b.g);src.start(t);
   if(o.end!=null){const x=Math.max(t+.001,P.t0+o.end);g.gain.setTargetAtTime(0,x,o.rel/5);src.stop(x+o.rel*1.4);}
   const v={src,g};P.vs.add(v);
@@ -1227,7 +1258,7 @@ async function render(take,step){
     if(performance.now()-y>40){step(Math.floor(a/notes.length*100));await new Promise(r=>setTimeout(r));stopIf();y=performance.now();}
     const o=notes[a],e=keeping()?keptVoice(o.n):S,d=e.buf.getChannelData(0),L=d.length,lp=e.loop,le=lp?lp.le:L,ll=lp?lp.le-lp.ls:0,cv=cur.get(o.c);
     const r0=noteRate(o.n)*S.sr/sr,s0=Math.round(o.t*sr),s1=o.end==null?N:Math.max(s0+1,Math.round(o.end*sr)),s2=Math.min(N,o.end==null?N:s1+Math.round(o.rel*1.4*sr));
-    const lv=o.v*o.v*.9+.05,ca=1-Math.exp(-1/(att*sr)),cr=1-Math.exp(-5/(o.rel*sr));let g=0,p=0;
+    const lv=(o.v*o.v*.9+.05)*lift(o.n,e),ca=1-Math.exp(-1/(att*sr)),cr=1-Math.exp(-5/(o.rel*sr));let g=0,p=0;
     for(let i=s0;i<s2&&p<L;){
       const k=Math.floor(i/B),z=Math.min(s2,(k+1)*B),rt=cv?r0*2**(cv.ct[k]/1200):r0,g0=cv?cv.gn[k]:1,dg=cv?(cv.gn[k+1]-g0)/B:0;
       for(;i<z;i++){
@@ -1572,6 +1603,7 @@ xf:['クロスフェード（Crossfade）','ループの終わりと始まりを
 att:['アタック（Attack）','鍵盤を押してから、音が十分な大きさになるまでの時間です。短いと歯切れよく、長いとふわっと鳴り始めます。msは1000分の1秒です。'],
 rel:['リリース（Release）','鍵盤を離してから、音が消えるまでの時間です。短いとすぐ止まり、長いと余韻が残ります。'],
 bend:['ピッチベンドとモジュレーション','鍵盤の左の「ベンド」ホイールを上下に動かすと、鳴っている音の高さがなめらかに変わり、離すと元に戻ります。ベンド幅は、いっぱいに動かしたときに変わる高さです。2半音で全音、12半音で1オクターブ、最大の24半音で2オクターブ変わります。文字キーの1と2や、MIDIキーボードのホイールにも同じ幅が使われます。フォルマントが「保持」でも、ベンド中は音色と速さが高さと一緒に変わります。隣の「MOD」はモジュレーションホイールで、上げるほどビブラート（音の高さの細かい揺れ）が深くなります。離してもその位置に残り、ダブルクリックで0に戻ります。文字キーの3〜8でも変えられます。'],
+even:['音量をそろえる（LUFS）','鍵盤ごとに音の大きさを測り、どの音域でも同じ大きさに聞こえるように調整します。LUFSは、耳の感じ方に合わせて音の大きさを表す国際的な単位で、放送や配信でも使われます。ここでは1音ずつを−16 LUFSに合わせます。鍵盤を弾く強さの差は残ります。出だしだけが鋭く大きい音は、音割れを防ぐため、少し小さめになることがあります。オフにすると、調整前の音量差に戻ります。'],
 rev:['リバース（Reverse）','録った音全体を、終わりから逆向きに再生します。減衰する音は、だんだん大きくなる音に変わります。ループの「逆向き」は、青い線の間だけを逆にする機能です。'],
 oct:['オクターブ（Octave）','同じ音名で、隣り合う高さどうしの隔たりです。1オクターブ上がると、振動する回数は2倍になります。ここでは、弾ける鍵盤の範囲を1オクターブずつ動かします。']};
 const tip=$('tip');let tipBy=null,wasOpen=false;
