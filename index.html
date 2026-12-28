@@ -155,6 +155,7 @@ button,select,input{touch-action:manipulation}
 <p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。線はドラッグで動かせます。</p>
 <p class="hint">橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。</p>
 <p class="hint">録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。</p>
+<p class="hint"><span id="ver"></span><span id="recInfo"></span> <button id="diag" class="step" hidden>録音の記録を保存</button></p>
 </main>
 <script>
 'use strict';
@@ -163,6 +164,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false,octFix:0,id:0};
+const VERSION='2026-12-28c';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -258,6 +260,9 @@ const EN={
 "録音を取り消しました。": "Recording cancelled.",
 "録音が短すぎました。もう一度どうぞ。": "That was too short. Please try again.",
 "録音しました": "Recorded",
+"録音の記録を保存": "Save recording report",
+"録音：{0}・{1} Hz・{2}": "Recording: {0}, {1} Hz, {2}",
+"録音の記録を ichion_check.json に保存しました。": "Saved the recording report as ichion_check.json.",
 "「{0}」を読み込んでいます…": "Opening “{0}”…",
 "「{0}」を読み込みました": "Opened “{0}”",
 "「{0}」は読み込めませんでした。WAV、AIFF、MP3、M4Aなどの音声ファイルを選んでください。": "Could not open “{0}”. Choose an audio file such as WAV, AIFF, MP3 or M4A.",
@@ -772,7 +777,7 @@ function load(x,sr,label,fromRec=false){
   const max=sr*30,cut=x.length>max;if(cut)x=x.slice(0,max);
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
   if(pk<.003){say('ほとんど無音でした。マイクの選択と入力音量を確認してください。',true);return false;}
-  S.id++;S.fromRec=fromRec;if(!rec)setRec(idleRec());
+  S.id++;S.fromRec=fromRec;if(!fromRec){S.check=null;recInfo();}if(!rec)setRec(idleRec());
   S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);snapEnds();S.manual=S.loopManual=false;S.octFix=0;
   $('solo').setAttribute('aria-pressed',false);S.contour=analyse(x,sr);
   summarise();autoRoot();S.base=clamp(Math.floor(S.root/12)*12,24,96);
@@ -794,6 +799,7 @@ async function startRec(){
     if(rec!==my){my.stream.getTracks().forEach(t=>t.stop());return;}
     const c=await micContext(my);
     if(rec!==my){my.stream.getTracks().forEach(t=>t.stop());closeMic(my);return;}
+    const mt=my.stream.getAudioTracks()[0];my.mic=mt?.label;{const{deviceId,groupId,...q}=mt?.getSettings?.()||{};my.set=q;}
     my.sr=c.sampleRate;my.src=c.createMediaStreamSource(my.stream);
     await tap(my,c);
     if(rec!==my){my.src.disconnect();my.node.disconnect();closeMic(my);return;}
@@ -834,15 +840,16 @@ function keepTape(r){
   }catch(e){r.mr=null;}
 }
 async function readTape(r){
-  if(!r.mr)return null;
+  if(!r.mr){r.why='no recorder';return null;}
   try{
     const sec=(performance.now()-r.m0)/1000;if(r.mr.state!=='inactive')r.mr.stop();
-    const blob=await Promise.race([r.tape,new Promise(f=>setTimeout(()=>f(null),3000))]);if(!blob?.size)return null;
+    const blob=await Promise.race([r.tape,new Promise(f=>setTimeout(()=>f(null),3000))]);if(!blob?.size){r.why='empty';return null;}
     const b=await audio().decodeAudioData(await blob.arrayBuffer()),x=new Float32Array(b.length);
-    if(!(Math.abs(b.duration-sec)<Math.max(.25,sec*.15)))return null;
+    if(!(Math.abs(b.duration-sec)<Math.max(.25,sec*.15))){r.why='length '+b.duration.toFixed(3);r.wall=sec;return null;}
+    r.wall=+sec.toFixed(3);
     for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=d[i]/b.numberOfChannels;}
     return{x,sr:b.sampleRate};
-  }catch(e){return null;}
+  }catch(e){r.why=String(e);return null;}
 }
 async function tap(r,c){
   const mute=c.createGain();mute.gain.value=0;mute.connect(c.destination);
@@ -879,14 +886,28 @@ async function stopRec(auto){
   if(r.wait){free();say('録音を取り消しました。');return;}
   const id=S.id,tape=await readTape(r);free();
   if(rec||S.id!==id)return; // 待つ間に別の録音や読み込みが始まった
-  let all,sr;
-  if(tape){all=tape.x;sr=tape.sr;}
-  else{sr=trueRate(r.sr,r.len-r.n0,(r.t1-r.t0)/1000);all=new Float32Array(r.len);let p=0;for(const c of r.chunks){all.set(c,p);p+=c.length;}}
-  r.via=tape?'tape':'tap';S.via=r.via;
+  const got=(r.t1-r.t0)/1000,tapSr=trueRate(r.sr,r.len-r.n0,got),tap=new Float32Array(r.len);let p=0;for(const c of r.chunks){tap.set(c,p);p+=c.length;}
+  const all=tape?tape.x:tap,sr=tape?tape.sr:tapSr;S.via=tape?'tape':'tap';
+  S.check={r,tape,tap,tapSr,got,rate:+((r.len-r.n0)/got).toFixed(0)};
   // 開始・停止時のクリック音を避ける
   const a=Math.floor(sr*.12),b=all.length-(auto===true?0:Math.floor(sr*.1));
   if(b-a<sr*.05){show();return say('録音が短すぎました。もう一度どうぞ。',true);}
   if(!load(all.slice(a,b),sr,()=>tr('録音しました'),true))show();
+  recInfo();
+}
+/* 録音の記録：不具合を調べるため、2つの方式で録れた音と機器の情報を、本人が選んだときだけファイルに保存する */
+function recInfo(){
+  const c=S.check;$('diag').hidden=!c;$('recInfo').textContent=c?'　'+tr('録音：{0}・{1} Hz・{2}',c.r.mic||'?',c.tape?c.tape.sr:c.tapSr,c.tape?'A':'B'):'';
+}
+function diagnosis(){
+  const c=S.check,r=c.r,b64=x=>{const q=new Int16Array(x.length);for(let i=0;i<x.length;i++)q[i]=Math.round(clamp(x[i],-1,1)*32767);const u=new Uint8Array(q.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s);};
+  const hz=(x,sr)=>{const v=analyse(x,sr).filter(f=>f.clarity>.75).map(f=>f.hz).sort((a,b)=>a-b);return v.length?+v[v.length>>1].toFixed(1):null;};
+  return JSON.stringify({version:VERSION,time:new Date().toISOString(),page:location.protocol+'//'+location.host,agent:navigator.userAgent,
+    mic:r.mic,settings:r.set,playRate:ctx.sampleRate,playLatency:ctx.baseLatency,node:r.node?.constructor.name,type:r.mr?.mimeType,wall:r.wall,why:r.why,
+    tape:c.tape&&{sr:c.tape.sr,sec:+(c.tape.x.length/c.tape.sr).toFixed(3),hz:hz(c.tape.x,c.tape.sr)},
+    tap:{sr:c.tapSr,claimed:r.sr,arrived:c.rate,sec:+c.got.toFixed(3),hz:hz(c.tap,c.tapSr)},
+    app:{via:S.via,sr:S.sr,hz:S.pitch&&+S.pitch.hz.toFixed(1),root:S.root,octFix:S.octFix,start:S.start,end:S.end,tune:S.tune,mode:$('mode').value,flat:$('flat').value,nz:$('nz').value,fmt:$('fmt').value,play:$('play').value,rev:$('rev').checked},
+    tapeData:c.tape?b64(c.tape.x):null,tapData:b64(c.tap)});
 }
 
 /* ---------- ファイル ---------- */
@@ -1095,6 +1116,7 @@ $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObje
 $('rec').onclick=()=>startRec();
 $('open').onclick=()=>$('file').click();
 $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
+$('diag').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagnosis()],{type:'application/json'}));a.download='ichion_check.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('録音の記録を ichion_check.json に保存しました。');};
 $('demo').onclick=()=>{if(rec)stopRec();const c=audio();load(demo(c.sampleRate),c.sampleRate,()=>tr('見本の音を用意しました'));};
 $('auto').onclick=()=>{if(!S.raw||rec)return;[S.start,S.end]=autoRange(S.raw,S.sr);snapEnds();reread();const len=((S.end-S.start)/S.sr).toFixed(2);say(()=>tr('音量をもとに、使う範囲を {0} 秒に設定しました。',len));};
 $('midi').onclick=connectMidi;
@@ -1172,7 +1194,7 @@ function setLang(l,keep){
   const b=$('lang');b.textContent=l==='en'?'日本語':'English';b.lang=l==='en'?'ja':'en';
   setRec(recKey);setMidi(midiKey);$('status').textContent=said?said():tr('録音するか、音声ファイルを読み込んでください。');
   if(tip.matches?.(':popover-open'))tip.hidePopover();
-  show();if(keep)try{localStorage.setItem('ichion-lang',l);}catch(e){}
+  recInfo();show();if(keep)try{localStorage.setItem('ichion-lang',l);}catch(e){}
 }
 $('lang').onclick=()=>setLang(LANG==='en'?'ja':'en',true);
 {
@@ -1187,7 +1209,7 @@ if(!navigator.requestMIDIAccess){
   $('midi').disabled=true;$('midi').hidden=TOUCH;
   setMidi(()=>tr('MIDI非対応（Chromeなら使えます）'));
 }
-outs();buildKb();
+$('ver').textContent='Ver. '+VERSION;outs();buildKb();
 </script>
 </body>
 </html>
