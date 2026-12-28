@@ -19,7 +19,7 @@ Everything runs in the browser. Recordings and files are not sent anywhere.
 
 ## Use
 
-Open `index.html` in Chrome or Edge. Safari does not support MIDI keyboards. The interface is currently in Japanese.
+Open `index.html` in Chrome or Edge. Safari does not support MIDI keyboards. The interface is available in English and Japanese; add `?lang=en` or `?lang=ja` to the address to choose one.
 
 There is no build step: the app is a single HTML file.
 
