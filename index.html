@@ -162,7 +162,7 @@ const $=id=>document.getElementById(id);
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false,octFix:0};
+const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false,octFix:0,id:0};
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -772,7 +772,7 @@ function load(x,sr,label,fromRec=false){
   const max=sr*30,cut=x.length>max;if(cut)x=x.slice(0,max);
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
   if(pk<.003){say('ほとんど無音でした。マイクの選択と入力音量を確認してください。',true);return false;}
-  S.fromRec=fromRec;if(!rec)setRec(idleRec());
+  S.id++;S.fromRec=fromRec;if(!rec)setRec(idleRec());
   S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);snapEnds();S.manual=S.loopManual=false;S.octFix=0;
   $('solo').setAttribute('aria-pressed',false);S.contour=analyse(x,sr);
   summarise();autoRoot();S.base=clamp(Math.floor(S.root/12)*12,24,96);
@@ -797,6 +797,7 @@ async function startRec(){
     my.sr=c.sampleRate;my.src=c.createMediaStreamSource(my.stream);
     await tap(my,c);
     if(rec!==my){my.src.disconnect();my.node.disconnect();closeMic(my);return;}
+    keepTape(my);
     my.wait=false;$('rec').className='on';setRec('録音を止める');
     say('録音中。音を出してください。鳴り終わると自動で止まります。');
   }catch(e){
@@ -820,6 +821,28 @@ function trueRate(sr,n,sec){
   const q=n/sec;if(!(sec>.4)||q/sr>.7&&q/sr<1.4)return sr;
   const std=[8000,11025,12000,16000,22050,24000,32000,44100,48000,88200,96000].reduce((a,b)=>Math.abs(b-q)<Math.abs(a-q)?b:a);
   return Math.abs(std/q-1)<.05?std:sr;
+}
+// 音はブラウザの録音機能で残す。下のtapの方式は、環境によって速さがずれたり途切れたりするため、
+// 音量の監視と、録音機能が使えないときの予備にだけ使う
+function keepTape(r){
+  try{
+    const type=['audio/webm;codecs=pcm','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+    const m=new MediaRecorder(r.stream,{...(type?{mimeType:type}:{}),audioBitsPerSecond:256000}),parts=[];
+    m.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+    r.tape=new Promise(f=>{m.onstop=()=>f(new Blob(parts,{type:m.mimeType}));m.onerror=()=>f(null);});
+    m.onstart=()=>r.m0=performance.now();m.start();r.mr=m;
+  }catch(e){r.mr=null;}
+}
+async function readTape(r){
+  if(!r.mr)return null;
+  try{
+    const sec=(performance.now()-r.m0)/1000;if(r.mr.state!=='inactive')r.mr.stop();
+    const blob=await Promise.race([r.tape,new Promise(f=>setTimeout(()=>f(null),3000))]);if(!blob?.size)return null;
+    const b=await audio().decodeAudioData(await blob.arrayBuffer()),x=new Float32Array(b.length);
+    if(!(Math.abs(b.duration-sec)<Math.max(.25,sec*.15)))return null;
+    for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=d[i]/b.numberOfChannels;}
+    return{x,sr:b.sampleRate};
+  }catch(e){return null;}
 }
 async function tap(r,c){
   const mute=c.createGain();mute.gain.value=0;mute.connect(c.destination);
@@ -850,12 +873,17 @@ function chunk(r,x){
   if(!r.raf)r.raf=requestAnimationFrame(()=>{r.raf=0;if(rec===r)drawLive(r);});
 }
 function resetRec(){rec=null;setTimeout(()=>{if(!rec)session('playback');},0);$('rec').className='';setRec(idleRec());}
-function stopRec(auto){
+async function stopRec(auto){
   const r=rec;if(!r)return;resetRec();
-  r.stream?.getTracks().forEach(t=>t.stop());r.src?.disconnect();r.node?.disconnect();closeMic(r);
-  if(r.wait){say('録音を取り消しました。');return;}
+  const free=()=>{r.stream?.getTracks().forEach(t=>t.stop());r.src?.disconnect();r.node?.disconnect();closeMic(r);};
+  if(r.wait){free();say('録音を取り消しました。');return;}
+  const id=S.id,tape=await readTape(r);free();
+  if(rec||S.id!==id)return; // 待つ間に別の録音や読み込みが始まった
+  let all,sr;
+  if(tape){all=tape.x;sr=tape.sr;}
+  else{sr=trueRate(r.sr,r.len-r.n0,(r.t1-r.t0)/1000);all=new Float32Array(r.len);let p=0;for(const c of r.chunks){all.set(c,p);p+=c.length;}}
+  r.via=tape?'tape':'tap';S.via=r.via;
   // 開始・停止時のクリック音を避ける
-  const sr=trueRate(r.sr,r.len-r.n0,(r.t1-r.t0)/1000),all=new Float32Array(r.len);let p=0;for(const c of r.chunks){all.set(c,p);p+=c.length;}
   const a=Math.floor(sr*.12),b=all.length-(auto===true?0:Math.floor(sr*.1));
   if(b-a<sr*.05){show();return say('録音が短すぎました。もう一度どうぞ。',true);}
   if(!load(all.slice(a,b),sr,()=>tr('録音しました'),true))show();
