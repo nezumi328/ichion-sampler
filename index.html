@@ -151,7 +151,7 @@ button,select,input{touch-action:manipulation}
 <div class="kbbar"><span class="lab" data-h="oct">オクターブ</span><button class="step" id="octDn" aria-label="鍵盤を1オクターブ下げる">−</button><span class="val" id="octV">C4</span><button class="step" id="octUp" aria-label="鍵盤を1オクターブ上げる">＋</button></div>
 <div id="tip" popover role="dialog" aria-labelledby="tipT"><h2 id="tipT"></h2><p id="tipB"></p><p id="tipTry"></p></div>
 <div id="kb" aria-label="鍵盤"></div>
-<p class="hint keys">文字キー：A〜の段が白鍵、上の段が黒鍵。Z / X でオクターブ移動、R で録音。</p>
+<p class="hint keys">文字キー：A〜の段が白鍵、上の段が黒鍵。Z / X でオクターブ移動、Shift + R で録音。</p>
 <p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。線はドラッグで動かせます。</p>
 <p class="hint">橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。</p>
 <p class="hint">録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。</p>
@@ -164,7 +164,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false,octFix:0,id:0};
-const VERSION='2026-12-28d';
+const VERSION='2026-12-28e';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -240,7 +240,7 @@ const EN={
 "鍵盤を1オクターブ下げる": "Shift keyboard down an octave",
 "鍵盤を1オクターブ上げる": "Shift keyboard up an octave",
 "鍵盤": "Keyboard",
-"文字キー：A〜の段が白鍵、上の段が黒鍵。Z / X でオクターブ移動、R で録音。": "Computer keys: the A row plays white keys and the row above plays black keys. Z / X shift the octave, R records.",
+"文字キー：A〜の段が白鍵、上の段が黒鍵。Z / X でオクターブ移動、Shift + R で録音。": "Computer keys: the A row plays white keys and the row above plays black keys. Z / X shift the octave, Shift + R records.",
 "波形の橙の線は使う範囲、青い線はループ範囲です。線はドラッグで動かせます。": "On the waveform, orange lines mark the part to use and blue lines mark the loop. Drag them to adjust.",
 "橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。": "The orange dot marks the root key. Middle C is C4 (shown as C3 in Logic).",
 "録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。": "Recordings and files are processed only in this browser and are never sent anywhere.",
@@ -995,7 +995,7 @@ addEventListener('keydown',e=>{
   const i=CODES.indexOf(e.code);
   if(i>=0){e.preventDefault();if(!e.shiftKey)setCap(i,e.key);if(e.repeat||down.has(e.code))return;const n=S.base+i;down.set(e.code,n);on(n);return;}
   if(e.repeat)return;
-  if(e.code==='KeyZ')oct(-12);else if(e.code==='KeyX')oct(12);else if(e.code==='KeyR')startRec();
+  if(e.code==='KeyZ')oct(-12);else if(e.code==='KeyX')oct(12);else if(e.code==='KeyR'&&e.shiftKey)startRec(); // Rだけだと、弾いている間に誤って押しやすい
 });
 addEventListener('keyup',e=>{const n=down.get(e.code);if(n!==undefined){down.delete(e.code);off(n);}});
 addEventListener('blur',()=>{for(const n of down.values())off(n);down.clear();});
