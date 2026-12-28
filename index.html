@@ -32,7 +32,13 @@ button:disabled{opacity:.45;cursor:default}
 .screen{background:var(--screen);color:var(--wave);border-radius:10px;padding:16px;display:grid;grid-template-columns:200px 1fr;gap:18px}
 #note{font-size:58px;line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
 #detail{color:#93b3a3;font-size:14px;font-variant-numeric:tabular-nums;white-space:pre-line;margin-top:8px}
-#wave{width:100%;height:170px;display:block;touch-action:pan-y;cursor:ew-resize}
+#wave{width:100%;height:136px;display:block;touch-action:pan-y;cursor:ew-resize}
+.screen{row-gap:6px}.screen>div:first-child{grid-row:1/3}
+.zoom{display:flex;align-items:center;gap:6px;min-width:0;color:#b9e3c6}
+#map{flex:1;min-width:0;width:0;height:28px;border-radius:4px;background:#0d1512;touch-action:none;cursor:grab}
+#zO{min-width:58px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zoom button{padding:1px 9px;font-size:13px;line-height:24px;white-space:nowrap;background:#2a3a33;border-color:#4a6156;color:#dfeee5}
+.zoom button:hover:not(:disabled){background:#38493f}.zoom .q{padding:0;margin:0;line-height:1;background:none;color:#93b3a3}
 .src{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
 #rec{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;min-width:170px}
 #rec:hover{background:#b02a19}
@@ -92,6 +98,16 @@ button:disabled{opacity:.45;cursor:default}
 .perf .pos{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:0;font-size:13px;color:var(--sub)}
 #tPos{flex:1;min-width:60px;accent-color:#2f7f62}#tTime{font-variant-numeric:tabular-nums;white-space:nowrap}
 #tName{flex-basis:100%;min-width:0;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lib{width:min(600px,calc(100vw - 24px));max-height:88vh;max-height:88dvh;overflow:auto;padding:18px 20px;border:1px solid var(--line);border-radius:10px;background:var(--body);color:var(--ink)}
+#lib::backdrop{background:#1c262280}
+.libHead{display:flex;justify-content:space-between;align-items:center;gap:12px}.libHead h2{font-size:18px;margin:0}
+#libForm{margin-top:12px}#libForm label{font-size:13px;color:var(--sub)}#libForm div{display:flex;gap:8px}
+#libName{flex:1;min-width:0;font:inherit;font-size:16px;color:inherit;background:#fbfbf8;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+#libSave{white-space:nowrap}#libMsg{min-height:1.6em;margin:6px 0;font-size:13px;color:var(--sub)}#libMsg.err{color:#a02414;font-weight:600}
+#libList{list-style:none;margin:0 0 14px;padding:0;border-top:1px solid var(--line)}
+#libList li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+#libList li>div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere;font-weight:600;line-height:1.4}#libList small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+#libList button{padding:5px 10px;font-size:14px;white-space:nowrap}#libList .del{color:#a02414}
 .hint{color:var(--sub);font-size:13px;margin:10px 0 0}
 body.drop::after{content:attr(data-drop);position:fixed;inset:12px;border:3px dashed #2f7f62;border-radius:12px;background:#e6e9e3e8;display:grid;place-items:center;font-size:24px;font-weight:700;z-index:9}
 button,select,input{touch-action:manipulation}
@@ -110,7 +126,8 @@ button,select,input{touch-action:manipulation}
   header{gap:4px 14px;margin-bottom:10px}.src{margin:10px 0;gap:8px}
 }
 @media(max-width:560px){
-  .controls{grid-template-columns:minmax(0,1fr);gap:4px}.src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.src button{padding:7px 6px}#rec{grid-column:1/-1;min-height:52px}
+  .screen>div:first-child{grid-row:auto}.zoom{grid-column:1/-1;flex-wrap:wrap}#map{flex:1 0 100%;height:32px}#zO{min-width:0;flex:1;text-align:left}
+  .controls{grid-template-columns:minmax(0,1fr);gap:4px}.src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.src button{padding:7px 6px}#rec{grid-column:1/-1;min-height:52px}#libOpen{grid-column:1/-1}
   .controls>div:not(#loopBox){display:contents}.modeRow{order:1;margin:6px 0}.modes svg{width:48px;height:27px}#loopBox{order:2}.controls .row:has(#att),.controls .row:has(#rel),.controls .row:has(#vol),.controls .row:has(#rev),.controls .row:has(#even){order:3}
   .kbbar{flex-direction:column-reverse;align-items:stretch;flex-wrap:nowrap}#br{flex:1;height:36px}.kbrow{gap:6px}.bender{width:34px}
   header>div:first-child{flex:1 1 0;min-width:0}.tag{font-size:12px}h1{font-size:20px}h1 span{font-size:12px;margin-left:0}
@@ -121,7 +138,7 @@ button,select,input{touch-action:manipulation}
 @media(max-height:480px) and (max-width:950px){
   .tag{display:none}header{margin-bottom:6px;flex-wrap:nowrap;align-items:center}h1{font-size:20px;white-space:nowrap}#status{font-size:12px;line-height:1.35;min-width:0}#midi,#lang{min-height:38px;padding:4px 8px;font-size:13px;white-space:nowrap}
   main{padding-top:6px}.screen{order:1;margin-top:12px}.kbbar button:not(.q){min-height:38px}
-  .src{margin:6px 0;flex-wrap:nowrap}.src button{padding:6px 7px;font-size:13px;white-space:nowrap}#rec{min-width:104px}
+  .src{margin:6px 0;flex-wrap:nowrap;overflow-x:auto}.src button{flex:none}.src button{padding:6px 7px;font-size:13px;white-space:nowrap}#rec{min-width:104px}
   .bender{margin-top:4px}#kb{height:max(120px,calc(100vh - 170px));height:max(120px,calc(100dvh - 170px));margin-top:4px}
 }
 </style>
@@ -132,6 +149,7 @@ button,select,input{touch-action:manipulation}
 <section class="screen">
   <div><div id="note">--</div><div id="detail">音はまだありません</div></div>
   <div class="wavebox"><canvas id="wave" aria-label="波形。両端の線をドラッグして使う範囲を決めます"></canvas><div id="head"></div></div>
+  <div class="zoom"><canvas id="map" aria-hidden="true"></canvas><output id="zO"></output><button id="zOut" aria-label="波形を縮小">−</button><button id="zIn" aria-label="波形を拡大">＋</button><button id="zA" aria-label="始点のまわりを拡大">始点</button><button id="zB" aria-label="終点のまわりを拡大">終点</button><button id="zAll" data-h="zoom" aria-label="波形の全体を表示">全体</button></div>
 </section>
 <div class="src">
   <button id="rec">録音する</button>
@@ -139,7 +157,16 @@ button,select,input{touch-action:manipulation}
   <button id="demo">見本の音を使う</button>
   <button id="auto" disabled>範囲を自動設定</button>
   <button id="save" disabled>音をWAVで書き出す</button>
+  <button id="libOpen" aria-haspopup="dialog">音の保存・呼び出し</button>
 </div>
+<dialog id="lib" aria-labelledby="libT">
+  <div class="libHead"><h2 id="libT">音の保存・呼び出し</h2><button id="libX">閉じる</button></div>
+  <form id="libForm"><label for="libName">いまの音の名前</label><div><input id="libName" maxlength="60" autocomplete="off"><button id="libSave"></button></div></form>
+  <p id="libMsg" role="status"></p>
+  <ul id="libList"></ul>
+  <button id="libFile">ファイルから読み込む</button>
+  <p class="hint">録った音と設定を、このブラウザの中に保存します（音量は含みません）。別の端末やブラウザからは見えません。サイトのデータを消したり、Safariで1週間ほど使わなかったりすると消えることがあるので、大切な音はファイルにも書き出してください。</p>
+</dialog>
 <section class="controls">
   <div>
     <div class="row"><span class="lab" data-h="root">ルートキー<small>基準の鍵盤</small></span><button class="step" id="rootDn" aria-label="ルートを半音下げる">−</button><span class="val" id="rootV">C4</span><button class="step" id="rootUp" aria-label="ルートを半音上げる">＋</button><button class="step" id="rootAuto">自動</button></div>
@@ -179,7 +206,7 @@ button,select,input{touch-action:manipulation}
 </section>
 <p class="hint keys" id="typing"></p>
 <p class="hint keys">文字キー（GarageBandのミュージックタイピングと同じ配列）：A〜の段が白鍵、上の段が黒鍵。Z / X オクターブ、C / V 音の強さ、1 / 2 ピッチベンド（押している間）、3〜8 ビブラート（3で切）、スペース 演奏の再生 / 停止。音の録音は Shift + R。</p>
-<p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。線はドラッグで動かせます。</p>
+<p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。</p>
 <p class="hint">橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。</p>
 <p class="hint">録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。</p>
 <p class="hint"><span id="ver"></span><span id="recInfo"></span></p>
@@ -191,7 +218,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-28q';
+const VERSION='2026-12-28u';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -205,6 +232,27 @@ const EN={
 "音声ファイルを選ぶ": "Open audio file",
 "見本の音を使う": "Try a sample",
 "範囲を自動設定": "Auto range",
+"音の保存・呼び出し": "Saved sounds",
+"閉じる": "Close",
+"いまの音の名前": "Name for the current sound",
+"保存する": "Save",
+"上書きする": "Replace",
+"ファイルから読み込む": "Open from a file",
+"録った音と設定を、このブラウザの中に保存します（音量は含みません）。別の端末やブラウザからは見えません。サイトのデータを消したり、Safariで1週間ほど使わなかったりすると消えることがあるので、大切な音はファイルにも書き出してください。": "Saves the recording and its settings (except volume) inside this browser. Other devices and browsers cannot see them. They can be lost if you clear site data, or in Safari after about a week without use, so export important sounds to a file as well.",
+"{0} 秒": "{0} s",
+"呼び出す": "Load",
+"ファイルに書き出す": "Export file",
+"削除": "Delete",
+"本当に削除": "Really delete",
+"保存した音はまだありません。": "No saved sounds yet.",
+"音を録音するか読み込むと、保存できます。": "Record or open a sound to save it.",
+"「{0}」は保存済みです。もう一度押すと、いまの音に置き換えます。": "“{0}” already exists. Press again to replace it with the current sound.",
+"「{0}」を保存しました。": "Saved “{0}”.",
+"「{0}」を書き出しました。このファイルを読み込むと、音と設定が戻ります。": "Exported “{0}”. Open this file to restore the sound and its settings.",
+"「{0}」を削除しました。": "Deleted “{0}”.",
+"「{0}」を呼び出しました。鍵盤で弾けます。": "Loaded “{0}”. Ready to play.",
+"ブラウザの保存容量が足りません。いらない音を削除してください。": "The browser is out of storage space. Delete sounds you no longer need.",
+"このブラウザでは保存した音を扱えませんでした。プライベートブラウズを使っていないか確認してください。": "Saved sounds are not available in this browser. Check that you are not in private browsing.",
 "音をWAVで書き出す": "Export sound (WAV)",
 "演奏": "Performance",
 "再生位置": "Playback position",
@@ -302,7 +350,15 @@ const EN={
 "鍵盤": "Keyboard",
 "文字キー（GarageBandのミュージックタイピングと同じ配列）：A〜の段が白鍵、上の段が黒鍵。Z / X オクターブ、C / V 音の強さ、1 / 2 ピッチベンド（押している間）、3〜8 ビブラート（3で切）、スペース 演奏の再生 / 停止。音の録音は Shift + R。": "Computer keys (same layout as Musical Typing in GarageBand): the A row plays white keys and the row above plays black keys. Z / X octave, C / V velocity, 1 / 2 pitch bend (while held), 3–8 vibrato (3 turns it off), Space plays / stops the performance. Shift + R records a sound.",
 "音の強さ {0}　ビブラート {1}": "Velocity {0}   Vibrato {1}",
-"波形の橙の線は使う範囲、青い線はループ範囲です。線はドラッグで動かせます。": "On the waveform, orange lines mark the part to use and blue lines mark the loop. Drag them to adjust.",
+"波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。": "On the waveform, orange lines mark the part to use and blue lines mark the loop. S is the start and E is the end. Drag them to adjust. Zoom in to place them precisely in a long sound.",
+"波形を縮小": "Zoom out",
+"波形を拡大": "Zoom in",
+"始点のまわりを拡大": "Zoom to start",
+"終点のまわりを拡大": "Zoom to end",
+"波形の全体を表示": "Show the whole waveform",
+"始点": "Start",
+"終点": "End",
+"全体": "All",
 "橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。": "The orange dot marks the root key. Middle C is C4 (shown as C3 in Logic).",
 "録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。": "Recordings and files are processed only in this browser and are never sent anywhere.",
 "ほとんど無音でした。マイクの選択と入力音量を確認してください。": "That was almost silent. Check which microphone is selected and its input level.",
@@ -362,6 +418,7 @@ const HELP_EN={
 "rel": ["Release", "The time a sound takes to fade after you let go of the key. Short stops at once; long leaves a tail."],
 "bend": ["Pitch bend and modulation", "Move the Bend wheel to the left of the keyboard up or down to slide the pitch of the sounding notes. It springs back when you let go. The range is how far the pitch moves at the end of the wheel: 2 semitones is a whole tone, 12 is one octave and 24, the maximum, is two octaves. Keys 1 and 2 and the wheel on a MIDI keyboard use the same range. While you bend, timbre and speed move with the pitch even if formants are set to stay the same. The MOD wheel next to it sets the depth of vibrato, a small regular wobble in pitch. It stays where you leave it; double-click to return it to zero. Keys 3 to 8 change it too."],
 "even": ["Even loudness (LUFS)", "Keeps low and high keys from getting too quiet by bringing each register closer to the loudness of the root key. Move right for smaller differences; at 0% the original differences remain. High notes are held back a little because they sound sharper to the ear. Loudness is measured in LUFS, an international unit based on how the ear perceives sound. Differences in how hard you play are kept."],
+"zoom": ["Zooming the waveform", "Press + to zoom in and − to zoom out. Start and End jump to those lines. Zooming in lets you place the lines more precisely. Drag the waveform, or the frame in the overview, to move along the sound. A line outside the view is shown as an outlined label at the edge (S for start, E for end); press it to go there. On a trackpad or phone you can also pinch with two fingers. With a mouse, hold Alt (Option on a Mac) and turn the wheel."],
 "rev": ["Reverse", "Plays the whole sound backward, so a sound that fades away becomes one that swells. The “Backward” loop is different: it only reverses the part between the blue lines."],
 "oct": ["Octave", "The distance between a note and the next one with the same name. Going up an octave doubles the number of vibrations per second. These buttons shift the keyboard one octave at a time."]};
 let LANG='ja';
@@ -805,8 +862,8 @@ function reread(){
 }
 function autoRoot(){S.root=S.pitch?S.pitch.note:60;}
 // 始点と終点を、近くのゼロクロスへ寄せる（始点はアタックを削らないよう手前だけを探す）
-function snapEnds(){
-  const x=S.raw,r=Math.round(S.sr*.006);
+function snapEnds(r=Math.round(S.sr*.006)){
+  const x=S.raw;
   let p=S.start;for(let q=p;q>Math.max(1,p-r);q--)if(x[q-1]<0&&x[q]>=0||x[q-1]>0&&x[q]<=0){p=q;break;}
   S.start=p;if(S.end<x.length)S.end=Math.max(S.start+Math.floor(S.sr*.03),snapZero(x,S.end,r));S.end=Math.min(S.end,x.length);
 }
@@ -844,7 +901,7 @@ function load(x,sr,label,fromRec=false){
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
   if(pk<.003){say('ほとんど無音でした。マイクの選択と入力音量を確認してください。',true);return false;}
   S.id++;S.fromRec=fromRec;if(!fromRec){S.mic=null;recInfo();}if(!rec)setRec(idleRec());
-  S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);snapEnds();S.manual=S.loopManual=false;S.octFix=0;
+  S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);snapEnds();S.manual=S.loopManual=false;S.octFix=0;S.name='';
   $('solo').setAttribute('aria-pressed',false);S.contour=analyse(x,sr);
   summarise();autoRoot();S.base=clamp(Math.floor(S.root/12)*12,24,96);
   rebuild();show();buildKb();
@@ -967,10 +1024,11 @@ function recInfo(){const m=S.mic;$('recInfo').textContent=m?'　'+tr('録音：{
 
 /* ---------- ファイル ---------- */
 async function openFile(f){
-  if(!f)return;
+  if(!f)return;$('lib').close();
   say(()=>tr('「{0}」を読み込んでいます…',f.name));
   try{
-    const b=await audio().decodeAudioData(await f.arrayBuffer()),n=Math.min(b.length,Math.ceil(b.sampleRate*30.1)),m=new Float32Array(n);
+    const u=await f.arrayBuffer(),k=unpack(u);if(k){audio();return void restore(k.x,k.sr,k.set,k.name);}
+    const b=await audio().decodeAudioData(u),n=Math.min(b.length,Math.ceil(b.sampleRate*30.1)),m=new Float32Array(n);
     for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)m[i]+=d[i]/b.numberOfChannels;}
     load(m,b.sampleRate,()=>tr('「{0}」を読み込みました',f.name));
   }catch(e){say(()=>tr('「{0}」は読み込めませんでした。WAV、AIFF、MP3、M4Aなどの音声ファイルを選んでください。',f.name),true);}
@@ -1049,7 +1107,7 @@ function moveHead(){
   headRaf=0;const v=last,el=$('head');
   if(!v||!voices.has(v)||!S.raw){el.style.visibility='hidden';return;}
   const t=ctx.currentTime;v.pos+=Math.max(0,t-v.t)*S.sr*v.src.playbackRate.value;v.t=Math.max(t,v.t);
-  el.style.transform='translateX('+(rawPos(v.pos,v.loop)/S.raw.length*cv.clientWidth-1)+'px)';el.style.visibility='visible';
+  const u=(rawPos(v.pos,v.loop)-V.a)/V.n;el.style.transform='translateX('+(u*cv.clientWidth-1)+'px)';el.style.visibility=u>=0&&u<=1?'visible':'hidden';
   headRaf=requestAnimationFrame(moveHead);
 }
 function stop(v,r){
@@ -1101,7 +1159,7 @@ readLayout();addEventListener('focus',readLayout);
 const down=new Map(),bends=new Set();
 const bendKey=()=>(bends.has('2')?S.br:0)-(bends.has('1')?S.br:0);
 addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='SELECT')return;
+  if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='SELECT'||$('lib').open)return;
   const i=CODES.indexOf(e.code);
   if(i>=0){e.preventDefault();if(!e.shiftKey)setCap(i,e.key);if(e.repeat||down.has(e.code))return;const n=S.base+i;down.set(e.code,n);on(n,S.vel/127);return;}
   if(e.code==='Space'&&(P.rec||P.take)&&!e.target.matches('input[type=checkbox],input[type=radio],.q')){e.preventDefault();if(!e.repeat)P.rec?trecStop():P.on?pstop():pplay();return;}
@@ -1492,41 +1550,127 @@ $('kb').onpointerup=$('kb').onpointercancel=e=>{const n=ptr.get(e.pointerId);ptr
 /* ---------- 波形 ---------- */
 const cv=$('wave'),g2=cv.getContext('2d');
 function prep(){const r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;g2.setTransform(r,0,0,r,0,0);g2.clearRect(0,0,w,h);return[w,h];}
-function draw(){
-  const[w,h]=prep();if(!S.raw)return;
-  const x=S.raw,mid=h/2;let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
-  const a=S.start/x.length*w,b=S.end/x.length*w;
+/* 表示範囲：a から n サンプル分を横幅いっぱいに描く。音が替わったら全体表示に戻す */
+const V={x:null,a:0,n:1,pk:1,map:null,tags:[]};let mark='start',drag=null;
+const zoomed=()=>!!S.raw&&V.n<S.raw.length;
+function view(a,n){const L=S.raw.length;V.n=clamp(n,Math.min(L,S.sr*.01),L);V.a=clamp(a,0,L-V.n);draw();}
+const zoom=(f,c)=>{const n=clamp(V.n/f,Math.min(S.raw.length,S.sr*.01),S.raw.length);view(c-(c-V.a)*n/V.n,n);};
+const shown=p=>p>=V.a&&p<=V.a+V.n;
+// ボタンで拡大するときは、最後に動かした線を中心にする（見えていなければ画面の中央）
+const pivot=()=>{const p=S[(mark==='lo'||mark==='hi')&&!S.pts?'start':mark];return shown(p)?p:V.a+V.n/2;};
+function near2(k){const L=S.raw.length,n=zoomed()?V.n:Math.min(L/4,S.sr*.5);mark=k;view(S[k]-n/2,n);}
+function band(g,x,a,n,w,h,col){
+  const mid=h/2,y=v=>mid-v/V.pk*mid*.9,q=n/w;
+  if(q<3){ // 1サンプルずつ見えるほど拡大したときは、線でつなぐ
+    g.lineWidth=1.5;g.lineJoin='round';let c='';
+    for(let k=Math.max(0,Math.floor(a));k<Math.min(x.length-1,a+n);k++){const d=col(k);if(d!==c){if(c)g.stroke();g.beginPath();g.strokeStyle=c=d;g.moveTo((k-a)/q,y(x[k]));}g.lineTo((k+1-a)/q,y(x[k+1]));}
+    if(c)g.stroke();return;
+  }
   for(let i=0;i<w;i++){
-    let lo=0,hi=0;for(let k=Math.floor(i/w*x.length),e=Math.floor((i+1)/w*x.length);k<e;k++){if(x[k]<lo)lo=x[k];if(x[k]>hi)hi=x[k];}
-    g2.fillStyle=i>=a&&i<=b?'#b9e3c6':'#3b5148';g2.fillRect(i,mid-hi/pk*mid*.9,1,Math.max(1,(hi-lo)/pk*mid*.9));
+    let lo=0,hi=0;for(let k=Math.floor(a+i*q),e=Math.min(x.length,Math.floor(a+(i+1)*q));k<e;k++){if(x[k]<lo)lo=x[k];if(x[k]>hi)hi=x[k];}
+    g.fillStyle=col(a+i*q);g.fillRect(i,y(hi),1,Math.max(1,y(lo)-y(hi)));
   }
+}
+function draw(){
+  const[w,h]=prep();zoomUI();if(!S.raw)return;
+  const x=S.raw;if(V.x!==x){V.x=x;V.a=0;V.n=x.length;V.map=null;mark='start';V.pk=1e-9;for(const v of x)V.pk=Math.max(V.pk,Math.abs(v));zoomUI();}
+  const X=p=>(p-V.a)/V.n*w,in_=k=>k>=S.start&&k<=S.end;
+  band(g2,x,V.a,V.n,w,h,k=>in_(k)?'#b9e3c6':'#3b5148');
   if(looping()&&S.pts){
-    const c=S.lo/x.length*w,e=S.hi/x.length*w;
-    g2.fillStyle='rgba(98,182,240,.22)';g2.fillRect(c,0,e-c,h);g2.fillStyle='#62b6f0';
-    for(const p of[c,e]){const q=clamp(p,1,w-1);g2.fillRect(q-1,0,2,h);g2.fillRect(clamp(q-6,0,w-12),h-16,12,16);}
+    const c=X(S.lo),e=X(S.hi);g2.fillStyle='rgba(98,182,240,.22)';g2.fillRect(Math.max(0,c),0,Math.max(0,Math.min(w,e)-Math.max(0,c)),h);
   }
-  g2.fillStyle='#f0a63a';
-  for(const p of[a,b]){const q=clamp(p,1,w-1);g2.fillRect(q-1,0,2,h);g2.fillRect(clamp(q-5,0,w-10),0,10,14);}
+  // 線をすべて描いてから、名札を手前に重ねる
+  const ks=looping()&&S.pts?['lo','hi','start','end']:['start','end'];V.tags=[];
+  for(const k of ks)if(shown(S[k])){g2.fillStyle=TAG[k][2]?'#62b6f0':'#f0a63a';g2.fillRect(clamp(X(S[k]),1,w-1)-1,0,2,h);}
+  for(const k of ks)tag(k,X(S[k]),w,h);
+  drawMap();
+}
+/* 線の名札：始まりは線の左、終わりは線の右に付け、とがった側が線を指す。入りきらなければ反対側へ。
+   画面の外にある線は、その方向の端に枠だけの札で示す（押すとそこへ移る） */
+const TAG={start:['S',0,0],end:['E',1,0],lo:['S',0,1],hi:['E',1,1]};
+function tag(k,x,w,h){
+  const[t,last,low]=TAG[k],c=low?'#62b6f0':'#f0a63a',off=!shown(S[k]),W=20,H=17,g=g2;
+  g.font='700 12px "Hiragino Sans","Yu Gothic UI",sans-serif';
+  if(!off)x=clamp(x,1,w-1);
+  // side：札が線の左（-1）か右（1）か。画面外なら、とがった側を画面の端へ向ける
+  const side=off?(x<0?1:-1):last?(x+W>w?-1:1):(x-W<0?1:-1),px=off?(x<0?1:w-1):x,l=side<0?px-W:px;
+  let y=low?h-H-1:1;while(V.tags.some(q=>q.l<l+W&&q.l+q.W>l&&q.y<y+H&&q.y+H>y))y+=low?-H-2:H+2;
+  const a=px,b=px+side*6,e=px+side*W;
+  g.beginPath();g.moveTo(a,y+H/2);g.lineTo(b,y);g.lineTo(e,y);g.lineTo(e,y+H);g.lineTo(b,y+H);g.closePath();
+  if(off){g.fillStyle='#18211ee0';g.fill();g.strokeStyle=c;g.lineWidth=1.25;g.stroke();}else{g.fillStyle=c;g.fill();}
+  g.fillStyle=off?c:'#18211e';g.textBaseline='middle';g.textAlign='center';g.fillText(t,px+side*12,y+H/2+.5);
+  V.tags.push({k,l,W,y,H,off});
+}
+/* 全体図：いま拡大している場所を枠で示す */
+const mp=$('map'),g3=mp.getContext('2d');
+function drawMap(){
+  const r=devicePixelRatio||1,w=mp.clientWidth,h=mp.clientHeight,L=S.raw.length;if(!w)return;
+  if(!V.map||V.map.w!==w||V.map.r!==r){const c=document.createElement('canvas');c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r);band(g,S.raw,0,L,w,h,()=>'#5d8070');V.map={c,w,r};}
+  mp.width=w*r;mp.height=h*r;g3.drawImage(V.map.c,0,0);g3.scale(r,r);
+  // 始まりは「 [ 」、終わりは「 ] 」の形
+  const bar=(p,c,s)=>{const x=clamp(p/L*w,1,w-1);g3.fillStyle=c;g3.fillRect(x-.75,0,1.5,h);for(const y of[0,h-2])g3.fillRect(s>0?x:x-5,y,5,2);};
+  if(looping()&&S.pts){bar(S.lo,'#62b6f0',1);bar(S.hi,'#62b6f0',-1);}bar(S.start,'#f0a63a',1);bar(S.end,'#f0a63a',-1);
+  if(zoomed()){const b=Math.max(6,V.n/L*w),a=clamp(V.a/L*w,0,w-b);g3.fillStyle='#ffffff2b';g3.fillRect(a,0,b,h);g3.strokeStyle='#fff';g3.lineWidth=1.5;g3.strokeRect(a+.75,.75,b-1.5,h-1.5);}
+}
+function zoomUI(){
+  const z=S.raw?S.raw.length/V.n:1,no=!S.raw||!!rec;
+  $('zO').textContent=no?'':drag?tr('{0} 秒',(S[drag]/S.sr).toFixed(3)):'×'+(z<10?+z.toFixed(1):Math.round(z));
+  $('zOut').disabled=$('zAll').disabled=no||!zoomed();$('zIn').disabled=no||V.n<=S.sr*.0101;$('zA').disabled=$('zB').disabled=no;
 }
 function drawLive(r){
-  const[w,h]=prep();g2.fillStyle='#e8705f';const n=r.chunks.length;
+  const[w,h]=prep();zoomUI();mp.width=mp.width;g2.fillStyle='#e8705f';const n=r.chunks.length;
   for(let i=0;i<w;i++){const c=r.chunks[n-1-Math.floor((w-i)*2048/r.chunks[0].length/4)];if(!c)continue;let m=0;for(const v of c)m=Math.max(m,Math.abs(v));const y=Math.max(1,Math.sqrt(m)*h*.9);g2.fillRect(i,(h-y)/2,1,y);}
 }
-let drag=null;
 const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};};
-cv.onpointerdown=e=>{if(!S.raw||rec)return;const p=at(e).x*S.raw.length;
-  // 上半分は使う範囲、下半分はループ範囲（ループ時のみ）をつかむ
-  const names=looping()&&S.pts&&at(e).y>.5?['lo','hi']:['start','end'];
-  const near=Math.abs(p-S[names[0]])<Math.abs(p-S[names[1]])?names[0]:names[1];
-  // 指では線の近くだけ反応させ、画面スクロールの邪魔をしない
-  if(e.pointerType==='touch'&&Math.abs(p-S[near])/S.raw.length*cv.clientWidth>36)return;
-  cv.setPointerCapture(e.pointerId);drag=near;move(e);};
-cv.onpointermove=e=>{if(drag)move(e);};
-cv.onpointerup=cv.onpointercancel=()=>{if(!drag)return;const l=drag==='lo'||drag==='hi';const k=drag;drag=null;
-  if(l){const z=snapZero(S.raw,S[k],S.sr*.01);if(k==='lo'?z>=S.start&&z<=S.hi-minLoop():z<=S.end&&z>=S.lo+minLoop())S[k]=z;rebuild();show();}
-  else{snapEnds();reread();}};
+const tch=new Map();let pan=null,pinch=null,hold=0;
+const pair=()=>{const[a,b]=[...tch.values()];return{d:Math.max(20,Math.abs(a-b)*cv.clientWidth),m:(a+b)/2};};
+// 上半分は使う範囲、下半分はループ範囲（ループ時のみ）の、近いほうの線を選ぶ
+function pick(e){
+  const q=at(e),p=V.a+q.x*V.n,cx=q.x*cv.clientWidth,cy=q.y*cv.clientHeight,z=e.pointerType==='touch'?12:2,g=V.tags.find(g=>cx>=g.l-z&&cx<=g.l+g.W+z&&cy>=g.y-z&&cy<=g.y+g.H+z);
+  if(g)return{k:g.k,p,px:0,off:g.off}; // 名札をつかんでも線を動かせる
+  const names=looping()&&S.pts&&q.y>.5?['lo','hi']:['start','end'];
+  const k=Math.abs(p-S[names[0]])<Math.abs(p-S[names[1]])?names[0]:names[1];return{k,p,px:Math.abs(p-S[k])/V.n*cv.clientWidth};
+}
+cv.onpointerdown=e=>{
+  if(!S.raw||rec||e.button>0)return;const touch=e.pointerType==='touch';
+  if(touch){
+    tch.set(e.pointerId,at(e).x);
+    if(tch.size===2){if(drag)drop();pan=null;const q=pair();pinch={d:q.d,n:V.n,c:V.a+q.m*V.n};return;}
+  }
+  const{k,p,px,off}=pick(e);if(off){tch.delete(e.pointerId);return near2(k);}
+  // 指や拡大中は、線の近くだけをつかむ。それ以外の場所は、拡大中なら横移動になる
+  if(px>(touch?36:zoomed()?12:1e9)){if(zoomed()){cv.setPointerCapture(e.pointerId);pan={id:e.pointerId,x:e.clientX,a:V.a};cv.style.cursor='grabbing';}return;}
+  cv.setPointerCapture(e.pointerId);drag=mark=k;hold=px<=(touch?36:12)?p-S[k]:0;move(e);
+};
+cv.onpointermove=e=>{
+  if(tch.has(e.pointerId))tch.set(e.pointerId,at(e).x);
+  if(pinch){if(tch.size===2){const q=pair(),n=clamp(pinch.n*pinch.d/q.d,Math.min(S.raw.length,S.sr*.01),S.raw.length);view(pinch.c-q.m*n,n);}return;}
+  if(drag)return move(e);
+  if(pan?.id===e.pointerId)return view(pan.a-(e.clientX-pan.x)/cv.clientWidth*V.n,V.n);
+  if(S.raw&&e.pointerType!=='touch'){const q=pick(e);cv.style.cursor=q.off?'pointer':zoomed()&&q.px>12?'grab':'ew-resize';}
+};
+cv.onpointerup=cv.onpointercancel=e=>{tch.delete(e.pointerId);if(pinch){if(!tch.size)pinch=null;return;}if(pan){pan=null;cv.style.cursor='';}if(drag)drop();};
+// 拡大しているほど、離したときに波形の切れ目へ寄せる幅を狭くして、置いた位置を尊重する
+function drop(){
+  const k=drag,l=k==='lo'||k==='hi',r=ms=>Math.max(1,Math.round(Math.min(S.sr*ms,V.n/cv.clientWidth*8)));drag=null;
+  if(l){const z=snapZero(S.raw,S[k],r(.01));if(k==='lo'?z>=S.start&&z<=S.hi-minLoop():z<=S.end&&z>=S.lo+minLoop())S[k]=z;rebuild();show();}
+  else{snapEnds(r(.006));reread();}
+}
+for(const t of['touchstart','touchmove'])cv.addEventListener(t,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},{passive:false});
+// トラックパッドのピンチ（ctrlKeyつきのホイールとして届く）と Alt / Ctrl＋ホイールで拡大、横スクロールで移動
+cv.addEventListener('wheel',e=>{
+  if(!S.raw||rec)return;
+  if(e.ctrlKey||e.altKey){e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-60,60)*.012),V.a+at(e).x*V.n);}
+  else if(zoomed()&&(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey)){e.preventDefault();view(V.a+(e.deltaX||e.deltaY)/cv.clientWidth*V.n,V.n);}
+},{passive:false});
+let mapOn=false;
+const mapTo=e=>{const r=mp.getBoundingClientRect();view((e.clientX-r.left)/r.width*S.raw.length-V.n/2,V.n);};
+mp.onpointerdown=e=>{if(!zoomed()||rec)return;mp.setPointerCapture(e.pointerId);mapOn=true;mapTo(e);};mp.onpointermove=e=>{if(mapOn)mapTo(e);};mp.onpointerup=mp.onpointercancel=()=>{mapOn=false;};
+$('zIn').onclick=()=>zoom(2,pivot());$('zOut').onclick=()=>zoom(.5,pivot());$('zAll').onclick=()=>view(0,S.raw.length);
+$('zA').onclick=()=>near2('start');$('zB').onclick=()=>near2('end');
 function move(e){
-  const p=Math.round(clamp(at(e).x,0,1)*S.raw.length),min=Math.floor(S.sr*.03);
+  const u=at(e).x;if(zoomed()&&(u<0||u>1))V.a=clamp(V.a+(u<0?u:u-1)*V.n*.3,0,S.raw.length-V.n); // 端の外まで引くと、表示がついてくる
+  const p=Math.round(clamp(V.a+clamp(u,0,1)*V.n-hold,0,S.raw.length)),min=Math.floor(S.sr*.03);
   if(drag==='lo'||drag==='hi'){
     S.loopManual=true;const m=minLoop();
     if(drag==='lo')S.lo=clamp(p,S.start,S.hi-m);else S.hi=clamp(p,S.lo+m,S.end);
@@ -1558,6 +1702,108 @@ function wav(){
   return B;
 }
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([wav()],{type:'audio/wav'}));a.download='ichion_'+nn(S.root).replace('#','sharp')+'.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);const rk=nn(S.root);say(()=>tr('ルートキー {0} の情報をつけて書き出しました。',rk));};
+
+/* ---------- 音の保存と呼び出し ---------- */
+const SLIDE=['flat','nz','fine','att','rel','xf','even','br'];
+function snap(){
+  const ui={};for(const i of['mode','a4','fmt','play',...SLIDE])ui[i]=$(i).value;ui.rev=$('rev').checked;ui.solo=solo();
+  const q={v:1,ui};for(const k of['start','end','root','manual','octFix','loopManual','lo','hi','base'])q[k]=S[k];return q;
+}
+/* 保存した音に戻す。ファイルは他の人から受け取ることもあるので、値はすべて範囲を確かめて使う */
+function restore(x,sr,q,name){
+  const u=q&&q.ui||{},num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):d,opt=(i,a,d)=>{$(i).value=a.includes(u[i])?u[i]:d;};
+  x=x.slice(0,sr*30);for(let i=0;i<x.length;i++)if(!(Math.abs(x[i])<=8))x[i]=0;
+  S.id++;S.fromRec=false;S.mic=null;recInfo();if(!rec)setRec(idleRec());
+  opt('mode',['none','static'],'static');opt('a4',['440','441','442','443'],'440');opt('fmt',['keep','move'],'keep');
+  const ps=[...document.querySelectorAll('[name=ps]')];opt('play',ps.map(r=>r.value),'hold');
+  ps.forEach(r=>r.checked=r.value===$('play').value);document.querySelectorAll('[name=fm]').forEach(r=>r.checked=r.value===$('fmt').value);
+  for(const i of SLIDE){const e=$(i),v=u[i]==null||u[i]===''?NaN:+u[i];e.value=isFinite(v)?v:e.defaultValue;}
+  $('rev').checked=u.rev===true;$('solo').setAttribute('aria-pressed',u.solo===true);
+  S.raw=x;S.sr=sr;const n=x.length,m=Math.min(n,Math.ceil(sr*.03));
+  S.start=Math.round(num(q.start,0,n-m,0));S.end=Math.round(num(q.end,S.start+m,n,n));
+  S.octFix=Math.round(num(q.octFix,-4,4,0));S.manual=q.manual===true;S.loopManual=q.loopManual===true;S.lo=num(q.lo,0,n,0);S.hi=num(q.hi,0,n,n);
+  S.br=+$('br').value;S.name=name;S.contour=analyse(x,sr);summarise();autoRoot();if(S.manual)S.root=Math.round(num(q.root,0,127,S.root));
+  S.base=Math.round(num(q.base,12,96,60)/12)*12;
+  outs();rebuild();show();buildKb();wheel();say(()=>tr('「{0}」を呼び出しました。鍵盤で弾けます。',name));
+}
+/* 録った音そのもの（32ビット浮動小数点）と設定を、1つのWAVにまとめる。ほかのアプリでは普通の音声として開ける */
+function pack(x,sr,set,name){
+  const j=new TextEncoder().encode(JSON.stringify({name,set})),jp=j.length%2,n=x.length*4,B=new ArrayBuffer(12+26+12+8+n+8+j.length+jp),v=new DataView(B);let p=0;
+  const s=t=>{for(const c of t)v.setUint8(p++,c.charCodeAt(0));},u4=a=>{v.setUint32(p,a,true);p+=4;},u2=a=>{v.setUint16(p,a,true);p+=2;};
+  s('RIFF');u4(B.byteLength-8);s('WAVEfmt ');u4(18);u2(3);u2(1);u4(sr);u4(sr*4);u2(4);u2(32);u2(0);s('fact');u4(4);u4(x.length);s('data');u4(n);
+  for(const a of x){v.setFloat32(p,a,true);p+=4;}
+  s('icSt');u4(j.length);new Uint8Array(B,p).set(j);return B;
+}
+function unpack(B){
+  try{
+    const v=new DataView(B),id=p=>String.fromCharCode(...new Uint8Array(B,p,4));if(B.byteLength<44||id(0)!=='RIFF'||id(8)!=='WAVE')return null;
+    let p=12,sr=0,x=null,j=null;
+    while(p+8<=B.byteLength){
+      const k=id(p),n=v.getUint32(p+4,true),a=p+8;if(a+n>B.byteLength)break;
+      if(k==='fmt '){if(v.getUint16(a,true)!==3||v.getUint16(a+2,true)!==1||v.getUint16(a+14,true)!==32)return null;sr=v.getUint32(a+4,true);}
+      else if(k==='data')x=new Float32Array(B.slice(a,a+(n&~3)));else if(k==='icSt')j=JSON.parse(new TextDecoder().decode(new Uint8Array(B,a,n)));
+      p=a+n+n%2;
+    }
+    return j&&j.set&&x&&sr>=8000&&sr<=192000&&x.length>=sr*.03?{x,sr,set:j.set,name:String(j.name||'').slice(0,60)}:null;
+  }catch(e){return null;}
+}
+/* 一覧用の情報と音のデータを分けておき、一覧を開くときに全部の音を読まずに済ませる */
+async function db(mode,f){
+  const d=await new Promise((ok,ng)=>{const q=indexedDB.open('ichion',1);q.onupgradeneeded=()=>{q.result.createObjectStore('meta',{keyPath:'id'});q.result.createObjectStore('raw');};q.onsuccess=()=>ok(q.result);q.onerror=()=>ng(q.error);});
+  try{return await new Promise((ok,ng)=>{const t=d.transaction(['meta','raw'],mode),r=f(t.objectStore('meta'),t.objectStore('raw'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ng(t.error);});}finally{d.close();}
+}
+let shelf=[],sure='',sureT=0,libSay=null;
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return nn(S.root)+' '+(d.getMonth()+1)+'-'+d.getDate()+' '+z(d.getHours())+':'+z(d.getMinutes());};
+function libMsg(f,err){libSay=f;$('libMsg').textContent=f?f():'';$('libMsg').className=err?'err':'';}
+function ask(k){clearTimeout(sureT);sure=k;if(k)sureT=setTimeout(()=>ask(''),4000);libDraw();}
+const libName=()=>$('libName').value.trim(),same=()=>shelf.find(m=>m.name===libName());
+function libDraw(){
+  $('libSave').disabled=$('libName').disabled=!S.raw;$('libSave').textContent=tr(sure==='save'?'上書きする':'保存する');
+  $('libMsg').textContent=libSay?libSay():'';const f=document.activeElement?.dataset?.f,ul=$('libList');ul.textContent='';
+  for(const m of shelf){
+    const li=document.createElement('li'),d=document.createElement('div'),i=document.createElement('small');
+    d.textContent=m.name;i.textContent=nn(m.root)+'　'+tr('{0} 秒',m.sec.toFixed(1))+'　'+new Date(m.date).toLocaleDateString(LANG);d.append(i);li.append(d);
+    for(const[k,t,go]of[['get','呼び出す',()=>libGet(m)],['out','ファイルに書き出す',()=>libOut(m)],['del',sure===m.id?'本当に削除':'削除',()=>libDel(m)]]){
+      const b=document.createElement('button');b.type='button';b.textContent=tr(t);b.className=k;b.dataset.f=k+m.id;b.setAttribute('aria-label',tr(t)+' '+m.name);b.onclick=go;li.append(b);
+    }
+    ul.append(li);
+  }
+  if(!shelf.length){const li=document.createElement('li');li.textContent=tr('保存した音はまだありません。');ul.append(li);}
+  if(f)[...ul.querySelectorAll('button')].find(b=>b.dataset.f===f)?.focus();
+}
+async function libRead(){shelf=(await db('readonly',m=>m.getAll())).sort((a,b)=>b.date-a.date);}
+const libErr=e=>libMsg(()=>tr(e?.name==='QuotaExceededError'?'ブラウザの保存容量が足りません。いらない音を削除してください。':'このブラウザでは保存した音を扱えませんでした。プライベートブラウズを使っていないか確認してください。'),true);
+$('libOpen').onclick=async()=>{
+  if(rec)await stopRec();if(P.rec)trecStop();allOff(true);
+  sure='';libMsg(S.raw?null:()=>tr('音を録音するか読み込むと、保存できます。'));$('libName').value=S.raw?S.name||stamp():'';
+  libDraw();$('lib').showModal();try{await libRead();}catch(e){libErr(e);}libDraw();
+};
+$('libX').onclick=()=>$('lib').close();$('libFile').onclick=()=>$('file').click();
+$('libName').oninput=()=>{if(sure==='save')ask('');};
+$('libForm').onsubmit=async e=>{
+  e.preventDefault();if(!S.raw||$('libSave').disabled)return;const name=libName()||stamp(),old=same();
+  if(old&&sure!=='save'){libMsg(()=>tr('「{0}」は保存済みです。もう一度押すと、いまの音に置き換えます。',name));return ask('save');}
+  clearTimeout(sureT);sure='';$('libSave').disabled=true;const set=snap(),x=S.raw,sr=S.sr,id=old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  try{
+    await db('readwrite',(m,r)=>{m.put({id,name,date:Date.now(),sr,sec:(S.end-S.start)/sr,root:S.root,set});r.put(x,id);});
+    if(S.raw===x)S.name=name;navigator.storage?.persist?.().catch(()=>{});await libRead();$('libName').value=name;libMsg(()=>tr('「{0}」を保存しました。',name));
+  }catch(e){libErr(e);}
+  libDraw();
+};
+const libRaw=async m=>{const x=await db('readonly',(a,r)=>r.get(m.id));if(!x)throw Error('missing');return x;};
+async function libGet(m){try{const x=await libRaw(m);audio();$('lib').close();restore(x,m.sr,m.set,m.name);}catch(e){libErr(e);}}
+async function libOut(m){
+  try{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack(await libRaw(m),m.sr,m.set,m.name)],{type:'audio/wav'}));
+    a.download='ichion_sound_'+m.name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')+'.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    libMsg(()=>tr('「{0}」を書き出しました。このファイルを読み込むと、音と設定が戻ります。',m.name));
+  }catch(e){libErr(e);}
+}
+async function libDel(m){
+  if(sure!==m.id)return ask(m.id);
+  try{await db('readwrite',(a,r)=>{a.delete(m.id);r.delete(m.id);});await libRead();libMsg(()=>tr('「{0}」を削除しました。',m.name));}catch(e){libErr(e);}
+  ask('');
+}
 
 /* ---------- 操作 ---------- */
 $('rec').onclick=()=>startRec();
@@ -1609,6 +1855,7 @@ att:['アタック（Attack）','鍵盤を押してから、音が十分な大�
 rel:['リリース（Release）','鍵盤を離してから、音が消えるまでの時間です。短いとすぐ止まり、長いと余韻が残ります。'],
 bend:['ピッチベンドとモジュレーション','鍵盤の左の「ベンド」ホイールを上下に動かすと、鳴っている音の高さがなめらかに変わり、離すと元に戻ります。ベンド幅は、いっぱいに動かしたときに変わる高さです。2半音で全音、12半音で1オクターブ、最大の24半音で2オクターブ変わります。文字キーの1と2や、MIDIキーボードのホイールにも同じ幅が使われます。フォルマントが「保持」でも、ベンド中は音色と速さが高さと一緒に変わります。隣の「MOD」はモジュレーションホイールで、上げるほどビブラート（音の高さの細かい揺れ）が深くなります。離してもその位置に残り、ダブルクリックで0に戻ります。文字キーの3〜8でも変えられます。'],
 even:['音量をそろえる（LUFS）','低い鍵盤や高い鍵盤の音が小さくなりすぎないように、音域ごとの大きさをルートキーの音に近づけます。右へ動かすほど差が小さくなり、0%では元の差のまま鳴ります。高い音は耳につきやすいので、少し控えめにしています。大きさは、耳の感じ方に合わせた国際的な単位のLUFSで測ります。鍵盤を弾く強さの差は、そのまま残ります。'],
+zoom:['波形の拡大','「＋」で波形を横に拡大、「−」で縮小します。「始点」「終点」を押すと、その線のまわりへ移ります。拡大すると、線をより細かい位置に置けます。上の波形をドラッグするか、全体図の枠を動かすと、見える場所が変わります。画面の外にある線は、端に枠だけの札（Sは始まり、Eは終わり）で示します。札を押すとそこへ移ります。トラックパッドやスマホでは、2本の指を広げたり狭めたりしても拡大・縮小できます。マウスでは、Altキー（MacではOption）を押しながらホイールを回します。'],
 rev:['リバース（Reverse）','録った音全体を、終わりから逆向きに再生します。減衰する音は、だんだん大きくなる音に変わります。ループの「逆向き」は、青い線の間だけを逆にする機能です。'],
 oct:['オクターブ（Octave）','同じ音名で、隣り合う高さどうしの隔たりです。1オクターブ上がると、振動する回数は2倍になります。ここでは、弾ける鍵盤の範囲を1オクターブずつ動かします。']};
 const tip=$('tip');let tipBy=null,wasOpen=false;
@@ -1644,7 +1891,7 @@ function setLang(l,keep){
   const b=$('lang');b.textContent=l==='en'?'日本語':'English';b.lang=l==='en'?'ja':'en';
   setRec(recKey);setMidi(midiKey);$('status').textContent=said?said():tr('録音するか、音声ファイルを読み込んでください。');
   if(tip.matches?.(':popover-open'))tip.hidePopover();
-  typing();outs();recInfo();perfUI();show();if(keep)try{localStorage.setItem('ichion-lang',l);}catch(e){}
+  typing();outs();recInfo();perfUI();show();libDraw();if(keep)try{localStorage.setItem('ichion-lang',l);}catch(e){}
 }
 $('lang').onclick=()=>setLang(LANG==='en'?'ja':'en',true);
 {

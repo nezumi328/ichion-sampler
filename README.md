@@ -14,6 +14,7 @@ Record any sound with your microphone, or load an audio file, and play it on a k
 - Forward, forward–reverse and reverse loops with draggable loop points and crossfade
 - Hold and one-shot playback, plus reverse
 - WAV export with root key and loop points
+- Save sounds with their settings in the browser, or as a WAV file that restores them when opened
 - Record a performance, or open a MIDI or MusicXML file, play it with the current sound and export it as a WAV file
 
 Everything runs in the browser. Recordings and files are not sent anywhere.
