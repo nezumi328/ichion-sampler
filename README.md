@@ -10,7 +10,9 @@ Record any sound with your microphone, or load an audio file, and play it on a k
 - Optional tuning to equal temperament, with a further option to flatten pitch wobble (A4 = 440–443 Hz)
 - Formants that follow the pitch or stay fixed
 - Playable from the computer keyboard, a MIDI keyboard or the on-screen keys
-- Hold, loop and one-shot playback, plus reverse
+- Automatic start and end points based on loudness
+- Forward, forward–reverse and reverse loops with draggable loop points and crossfade
+- Hold and one-shot playback, plus reverse
 - WAV export with root key and loop points
 
 Everything runs in the browser. Recordings and files are not sent anywhere.
