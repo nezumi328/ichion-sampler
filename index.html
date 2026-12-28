@@ -171,6 +171,7 @@ button,select,input{touch-action:manipulation}
   <div>
     <div class="row"><span class="lab" data-h="root">ルートキー<small>基準の鍵盤</small></span><button class="step" id="rootDn" aria-label="ルートを半音下げる">−</button><span class="val" id="rootV">C4</span><button class="step" id="rootUp" aria-label="ルートを半音上げる">＋</button><button class="step" id="rootAuto">自動</button></div>
     <div class="row"><span class="lab" data-h="det">音程の判定<small>オクターブ修正</small></span><button class="step" id="detDn" aria-label="判定を1オクターブ下げる">−8va</button><button class="step" id="detUp" aria-label="判定を1オクターブ上げる">＋8va</button></div>
+    <div class="row"><label for="spd" data-h="spd">再生速度<small>高さは変えない</small></label><input id="spd" type="range" min="25" max="200" step="5" value="100"><output id="spdO"></output></div>
     <div id="loopBox" hidden>
       <div class="row"><span class="lab" data-h="loop">ループ範囲<small>くり返す部分</small></span><output id="loopO"></output><button class="step" id="loopAuto">自動</button></div>
       <div class="row" id="xfRow"><label for="xf" data-h="xf">クロスフェード<small>つなぎ目</small></label><input id="xf" type="range" min="0" max="300" value="100"><output id="xfO"></output></div>
@@ -218,7 +219,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-28u';
+const VERSION='2026-12-28v';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -336,6 +337,8 @@ const EN={
 "余韻": "fade-out time",
 "音量": "Volume",
 "リバース": "Reverse",
+"再生速度": "Speed",
+"高さは変えない": "keeps the pitch",
 "音量をそろえる": "Even loudness",
 "音域の差を減らす": "on every key",
 "ピッチベンドホイール": "Pitch bend wheel",
@@ -419,6 +422,7 @@ const HELP_EN={
 "bend": ["Pitch bend and modulation", "Move the Bend wheel to the left of the keyboard up or down to slide the pitch of the sounding notes. It springs back when you let go. The range is how far the pitch moves at the end of the wheel: 2 semitones is a whole tone, 12 is one octave and 24, the maximum, is two octaves. Keys 1 and 2 and the wheel on a MIDI keyboard use the same range. While you bend, timbre and speed move with the pitch even if formants are set to stay the same. The MOD wheel next to it sets the depth of vibrato, a small regular wobble in pitch. It stays where you leave it; double-click to return it to zero. Keys 3 to 8 change it too."],
 "even": ["Even loudness (LUFS)", "Keeps low and high keys from getting too quiet by bringing each register closer to the loudness of the root key. Move right for smaller differences; at 0% the original differences remain. High notes are held back a little because they sound sharper to the ear. Loudness is measured in LUFS, an international unit based on how the ear perceives sound. Differences in how hard you play are kept."],
 "zoom": ["Zooming the waveform", "Press + to zoom in and − to zoom out. Start and End jump to those lines. Zooming in lets you place the lines more precisely. Drag the waveform, or the frame in the overview, to move along the sound. A line outside the view is shown as an outlined label at the edge (S for start, E for end); press it to go there. On a trackpad or phone you can also pinch with two fingers. With a mouse, hold Alt (Option on a Mac) and turn the wheel."],
+"spd": ["Speed", "Makes the recording faster or slower without changing its pitch. 100% is the original speed, 50% makes it twice as long and 200% half as long. Use it to change the pace of words or phrases, or to draw out a short sound. When slowed down a lot, sharp sounds such as consonants or drum hits may sound doubled or blurred. When timbre follows the pitch, higher keys also play faster and lower keys slower."],
 "rev": ["Reverse", "Plays the whole sound backward, so a sound that fades away becomes one that swells. The “Backward” loop is different: it only reverses the part between the blue lines."],
 "oct": ["Octave", "The distance between a note and the next one with the same name. Going up an octave doubles the number of vibrations per second. These buttons shift the keyboard one octave at a time."]};
 let LANG='ja';
@@ -602,7 +606,27 @@ function harmonicPart(d,pts){
   return out;
 }
 const solo=()=>$('solo').getAttribute('aria-pressed')==='true';
-// 切り出し→平坦化→ノイズ分離。重い計算は、条件が変わったときだけやり直す
+/* 高さを変えずに速さだけを変える（WSOLA）：短い断片を、直前の音の続きに一番よく似た位置から取り出してつなぐ */
+function stretch(x,v){
+  const sr=S.sr,per=S.pitch?sr/S.pitch.hz:sr*.008,H=Math.round(clamp(per*2,sr*.018,sr*.045)),R=Math.round(clamp(per*.6,sr*.006,sr*.02));
+  const L=x.length,n=Math.max(1,Math.round(L/v)),o=new Float32Array(n),at=i=>i>=0&&i<L?x[i]:0,inc=Math.max(1,Math.floor(H/160));
+  let p=-H;
+  for(let k=0;k*H<n;k++){
+    const c=p+H,want=Math.round(k*H*v);let q=want,best=-9,rho=1;
+    if(k){
+      let cc=1e-9;for(let i=0;i<H;i+=inc)cc+=at(c+i)**2;
+      const near=z=>{let ab=0,bb=1e-9;for(let i=0;i<H;i+=inc){const b=at(z+i);ab+=at(c+i)*b;bb+=b*b;}const r=ab/Math.sqrt(cc*bb),e=r-.03*Math.abs(z-want)/R;if(e>best){best=e;q=z;rho=r;}};
+      for(let d=0;d<=R;d+=4){near(want-d);if(d)near(want+d);}
+      const m=q;for(let d=1;d<4;d++){near(m-d);near(m+d);}
+      rho=clamp(rho,0,1);
+    }
+    // 似ていない音（息や子音）どうしでは、重ねた所の音量が落ちないように補う
+    for(let i=0,b=k*H;i<H&&b+i<n;i++){const f=k?.5-.5*Math.cos(Math.PI*(i+.5)/H):1,g=1-f;o[b+i]=(at(c+i)*g+at(q+i)*f)/Math.sqrt(f*f+g*g+2*f*g*rho);}
+    p=q;
+  }
+  return o;
+}
+// 切り出し→平坦化→ノイズ分離→速さ。重い計算は、条件が変わったときだけやり直す
 const work={};
 function prepare(){
   const amt=S.pitch?+$('flat').value/100:0,k1=[S.start,S.end,amt,$('a4').value,S.pitch?.midi].join();
@@ -615,7 +639,11 @@ function prepare(){
     if(work.harm===undefined)work.harm=harmonicPart(work.d,work.pts);
     const h=work.harm;if(h)for(let i=0;i<d.length;i++)d[i]=solo()?d[i]-h[i]:h[i]+(d[i]-h[i])*(1-mix);
   }
-  return{d,map:work.map,pts:work.pts.map(q=>({...q}))};
+  const v=+$('spd').value/100;if(v===1)return{d,map:work.map,pts:work.pts.map(q=>({...q}))};
+  const k2=[k1,mix,solo(),v].join();if(work.k2!==k2||work.sraw!==S.raw)Object.assign(work,{k2,sraw:S.raw,slow:stretch(d,v)});
+  // 加工後の16サンプルごとに、元の波形のどこにあたるかを記録する（平坦化の対応表があれば重ねる）
+  const m0=work.map,n0=d.length,map=Array.from({length:Math.floor(work.slow.length/16)+1},(_,i)=>{const p=Math.min(i*16*v,n0-1);if(!m0)return p;const k=p/16,a=Math.min(Math.floor(k),m0.length-1),b=Math.min(a+1,m0.length-1);return m0[a]+(m0[b]-m0[a])*(k-a);});
+  return{d:work.slow.slice(),map,pts:work.pts.map(q=>({t:q.t/v,m:q.m}))};
 }
 /* ---------- ループ ---------- */
 const looping=()=>['fwd','alt','back'].includes($('play').value);
@@ -693,7 +721,9 @@ function setLoop(d){
   if(S.loopManual){
     S.lo=clamp(S.lo,S.start,S.end);S.hi=clamp(S.hi,S.start,S.end);
     if(S.hi-S.lo<minLoop())S.loopManual=false;
-    else{const a=toWork(S.lo,n),b=toWork(S.hi,n);S.pts=[Math.min(a,b),Math.max(a,b)];}
+    else{const a=toWork(S.lo,n),b=toWork(S.hi,n);S.pts=[Math.min(a,b),Math.max(a,b)];
+      // 速さを変えると波形の細かい位置がずれるので、つなぎ目を合わせ直す
+      if($('spd').value!=='100'){const ls=snapZero(d,S.pts[0],S.sr*.01),r=Math.round(Math.min(S.sr*.012,(S.pts[1]-ls)*.2)),m=bestEnd(d,ls,S.pts[1]-r,Math.min(n,S.pts[1]+r),3);if(m.le-ls>=minLoop())S.pts=[ls,m.le];}}
   }
   if(!S.loopManual){
     if(n<S.sr*.06)return;
@@ -819,7 +849,7 @@ function keptVoice(note){
   const k=note-S.root;let e=cache.get(k);if(e)return e;
   const{data:d,loop}=looped(...psola(S.dry,S.marks,S.tune*2**(k/12)));
   const buf=ctx.createBuffer(1,d.length,S.sr);buf.copyToChannel(d,0);
-  e={buf,loop};cache.set(k,e);if(cache.size>clamp(Math.floor(5e7/d.length),48,128))cache.delete(cache.keys().next().value);
+  e={buf,loop};cache.set(k,e);if(cache.size>clamp(Math.floor(7e7/d.length),8,128))cache.delete(cache.keys().next().value);
   return e;
 }
 function prewarm(){
@@ -1704,7 +1734,7 @@ function wav(){
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([wav()],{type:'audio/wav'}));a.download='ichion_'+nn(S.root).replace('#','sharp')+'.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);const rk=nn(S.root);say(()=>tr('ルートキー {0} の情報をつけて書き出しました。',rk));};
 
 /* ---------- 音の保存と呼び出し ---------- */
-const SLIDE=['flat','nz','fine','att','rel','xf','even','br'];
+const SLIDE=['spd','flat','nz','fine','att','rel','xf','even','br'];
 function snap(){
   const ui={};for(const i of['mode','a4','fmt','play',...SLIDE])ui[i]=$(i).value;ui.rev=$('rev').checked;ui.solo=solo();
   const q={v:1,ui};for(const k of['start','end','root','manual','octFix','loopManual','lo','hi','base'])q[k]=S[k];return q;
@@ -1823,7 +1853,7 @@ $('rootAuto').onclick=()=>{S.manual=false;autoRoot();if(ctx)tune();show();};
 $('octDn').onclick=()=>oct(-12);$('octUp').onclick=()=>oct(12);
 document.querySelectorAll('[name=ps]').forEach(r=>r.onchange=()=>{$('play').value=r.value;rebuild();show();});
 document.querySelectorAll('[name=fm]').forEach(r=>r.onchange=()=>{$('fmt').value=r.value;rebuild();show();});
-$('flat').onchange=$('nz').onchange=()=>{rebuild();show();};
+$('flat').onchange=$('nz').onchange=$('spd').onchange=()=>{rebuild();show();};
 $('solo').onclick=()=>{$('solo').setAttribute('aria-pressed',!solo());rebuild();show();};
 for(const[id,k]of[['detDn',-1],['detUp',1]])$(id).onclick=()=>{
   S.octFix+=k;S.manual=false;summarise();autoRoot();S.base=clamp(Math.floor(S.root/12)*12,24,96);rebuild();show();buildKb();
@@ -1834,8 +1864,8 @@ $('rev').onchange=()=>{rebuild();show();};
 function setVol(){if(master)master.gain.value=(+$('vol').value/100)**2;}
 $('loopAuto').onclick=()=>{S.loopManual=false;rebuild();show();};
 $('xf').onchange=()=>rebuild();
-function outs(){$('brO').textContent=tr('±{0} 半音',S.br);$('xfO').textContent=$('xf').value+' ms';$('flatO').textContent=$('flat').value+' %';$('nzO').textContent=$('nz').value+' %';$('fineO').textContent=$('fine').value+' ct';$('attO').textContent=$('att').value+' ms';$('relO').textContent=$('rel').value+' ms';$('evenO').textContent=$('even').value+' %';$('volO').textContent=$('vol').value+' %';}
-for(const i of['flat','nz','fine','att','rel','vol','xf','even'])$(i).oninput=()=>{outs();if(i==='fine'&&ctx)tune();if(i==='vol')setVol();};
+function outs(){$('brO').textContent=tr('±{0} 半音',S.br);$('xfO').textContent=$('xf').value+' ms';$('flatO').textContent=$('flat').value+' %';$('nzO').textContent=$('nz').value+' %';$('fineO').textContent=$('fine').value+' ct';$('attO').textContent=$('att').value+' ms';$('relO').textContent=$('rel').value+' ms';$('spdO').textContent=$('spd').value+' %';$('evenO').textContent=$('even').value+' %';$('volO').textContent=$('vol').value+' %';}
+for(const i of['flat','nz','fine','att','rel','vol','xf','even','spd'])$(i).oninput=()=>{outs();if(i==='fine'&&ctx)tune();if(i==='vol')setVol();};
 /* ---------- 用語の解説 ---------- */
 const HELP={
 perf:['演奏の録音','弾いた鍵盤、強さ、タイミングを記録して、あとで再生できます。音そのものではなく弾き方を記録するので、録音したあとに音色や設定を変えて、同じ演奏を鳴らし直せます。書き出すと、いまの音で演奏した音声ファイル（WAV）になります。'],
@@ -1856,6 +1886,7 @@ rel:['リリース（Release）','鍵盤を離してから、音が消えるま�
 bend:['ピッチベンドとモジュレーション','鍵盤の左の「ベンド」ホイールを上下に動かすと、鳴っている音の高さがなめらかに変わり、離すと元に戻ります。ベンド幅は、いっぱいに動かしたときに変わる高さです。2半音で全音、12半音で1オクターブ、最大の24半音で2オクターブ変わります。文字キーの1と2や、MIDIキーボードのホイールにも同じ幅が使われます。フォルマントが「保持」でも、ベンド中は音色と速さが高さと一緒に変わります。隣の「MOD」はモジュレーションホイールで、上げるほどビブラート（音の高さの細かい揺れ）が深くなります。離してもその位置に残り、ダブルクリックで0に戻ります。文字キーの3〜8でも変えられます。'],
 even:['音量をそろえる（LUFS）','低い鍵盤や高い鍵盤の音が小さくなりすぎないように、音域ごとの大きさをルートキーの音に近づけます。右へ動かすほど差が小さくなり、0%では元の差のまま鳴ります。高い音は耳につきやすいので、少し控えめにしています。大きさは、耳の感じ方に合わせた国際的な単位のLUFSで測ります。鍵盤を弾く強さの差は、そのまま残ります。'],
 zoom:['波形の拡大','「＋」で波形を横に拡大、「−」で縮小します。「始点」「終点」を押すと、その線のまわりへ移ります。拡大すると、線をより細かい位置に置けます。上の波形をドラッグするか、全体図の枠を動かすと、見える場所が変わります。画面の外にある線は、端に枠だけの札（Sは始まり、Eは終わり）で示します。札を押すとそこへ移ります。トラックパッドやスマホでは、2本の指を広げたり狭めたりしても拡大・縮小できます。マウスでは、Altキー（MacではOption）を押しながらホイールを回します。'],
+spd:['再生速度','音の高さを変えずに、録った音を速くしたり遅くしたりします。100%が元の速さ、50%で長さが2倍、200%で半分になります。言葉やフレーズの速さを変えたいときや、短い音を長く伸ばしたいときに使います。大きく遅くすると、子音や打楽器のような鋭い音は、二重に聞こえたりぼやけたりすることがあります。フォルマントが「変化」のときは、これに加えて、高い鍵盤ほど速く、低い鍵盤ほど遅くなります。'],
 rev:['リバース（Reverse）','録った音全体を、終わりから逆向きに再生します。減衰する音は、だんだん大きくなる音に変わります。ループの「逆向き」は、青い線の間だけを逆にする機能です。'],
 oct:['オクターブ（Octave）','同じ音名で、隣り合う高さどうしの隔たりです。1オクターブ上がると、振動する回数は2倍になります。ここでは、弾ける鍵盤の範囲を1オクターブずつ動かします。']};
 const tip=$('tip');let tipBy=null,wasOpen=false;

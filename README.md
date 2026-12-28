@@ -12,6 +12,7 @@ Record any sound with your microphone, or load an audio file, and play it on a k
 - Playable from the computer keyboard, a MIDI keyboard or the on-screen keys
 - Automatic start and end points based on loudness
 - Forward, forward–reverse and reverse loops with draggable loop points and crossfade
+- Playback speed from 25% to 200% without changing the pitch
 - Hold and one-shot playback, plus reverse
 - WAV export with root key and loop points
 - Save sounds with their settings in the browser, or as a WAV file that restores them when opened
