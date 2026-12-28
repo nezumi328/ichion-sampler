@@ -440,10 +440,27 @@ function setLoop(d){
   }
 }
 // 再生用の波形とループ位置を作る。往復とリバースは、折り返し部分を書き足して表現する
-function looped(d){
+// 高さのある音を逆向きにたどる。波形を裏返すと倍音の位相が反転して境目が聞こえるので、
+// 1周期ごとの波形は元の向きのまま、並び順だけを後ろから前へ入れ替える
+function backward(d,marks,hi,lo){
+  const mh=marks[hi],ml=marks[lo],a=Math.round(mh),b=Math.round(ml),n=a-b,o=new Float32Array(n);let j=hi;
+  for(let i=0;i<n;i++){
+    const q=i/n*(mh-ml);while(j>lo+1&&mh-marks[j-1]<=q)j--;
+    const D=marks[j]-marks[j-1],u=q-(mh-marks[j]),t=.5-.5*Math.cos(Math.PI*clamp(u/D,0,1)),k=(a-mh)*(1-i/n)+(b-ml)*i/n;
+    o[i]=cubic(d,marks[j]+u+k)*(1-t)+cubic(d,marks[j-1]-D+u+k)*t;
+  }
+  return o;
+}
+const nearMark=(marks,p)=>{let m=0;for(let i=1;i<marks.length;i++)if(Math.abs(marks[i]-p)<Math.abs(marks[m]-p))m=i;return m;};
+function looped(d,marks){
   if(!S.pts)return{data:d,base:d,loop:null};
-  const style=$('play').value,n=d.length;let[ls,le]=S.pts;
-  if(style==='alt'){
+  const style=$('play').value,n=d.length;let[ls,le]=S.pts,mh=0,ml=0;
+  if(style!=='fwd'&&marks&&marks.length>6){
+    ml=Math.max(2,nearMark(marks,ls));mh=Math.min(marks.length-3,nearMark(marks,le));
+    if(mh-ml<2)mh=ml=0;else{ls=Math.round(marks[ml]);le=Math.round(marks[mh]);}
+  }
+  if(mh){/* 周期の区切りにそろえたので、これ以上は動かさない */}
+  else if(style==='alt'){
     const r=Math.round(Math.min(S.sr*.006,(le-ls)*.2));ls=snapPeak(d,ls,r);le=snapPeak(d,Math.min(le,n-r-1),r);
   }else{const r=Math.round(Math.min(S.sr*.012,(le-ls)*.25));le=bestEnd(d,ls,le-r,Math.min(n,le+r)).le;}
   const L=le-ls,want=Math.round(+$('xf').value/1000*S.sr);
@@ -463,11 +480,28 @@ function looped(d){
     const o=base,x=Math.min(want,ls,L>>1);join(o,le-x,x,i=>at(ls-x+i));
     return{data:o,base:o,loop:{ls,le},pts:[ls,le]};
   }
-  const o=new Float32Array(le+L);o.set(base.subarray(0,le));
-  for(let i=0;i<L;i++)o[le+i]=base[le-1-i];
-  if(style==='alt')return{data:o,base,loop:{ls,le:le+L},pts:[ls,le]};
+  // 周期を取れない音（和音、鐘など）は波形を裏返し、折り返しの前後hの範囲で少しずつ入れ替える
+  const h=mh?0:Math.floor(Math.min(want/2,L/4,ls,n-le));
+  const o=new Float32Array(le+L+h);o.set(base.subarray(0,le));
+  const turn=(pos,src,dir)=>{
+    const A=t=>at(dir>0?src+t:src-1-t),B=t=>at(dir>0?src-1-t:src+t);
+    let ab=0,aa=1e-9,bb=1e-9;for(let t=-h;t<h;t+=2){const a=A(t),b=B(t);ab+=a*b;aa+=a*a;bb+=b*b;}
+    const c=clamp(ab/Math.sqrt(aa*bb),-.5,1);
+    for(let t=-h;t<h;t++){const w=.5-.5*Math.cos(Math.PI*(t+h+.5)/(2*h)),u=1-w;o[pos+t]=(A(t)*u+B(t)*w)/Math.sqrt(u*u+w*w+2*u*w*c);}
+  };
+  if(mh)o.set(backward(base,marks,mh,ml),le);else for(let i=0;i<L;i++)o[le+i]=base[le-1-i];
+  if(style==='alt'){
+    if(h){for(let i=0;i<h;i++)o[le+L+i]=base[ls+i];turn(le,le,1);turn(le+L,ls,-1);}
+    return{data:o,base,loop:{ls:ls+h,le:le+L+h,turn:le,low:ls},pts:[ls,le]};
+  }
+  if(mh){
+    let k=mh;while(k<marks.length-2&&marks[k+1]-marks[mh]<=Math.min(want,L/2))k++;
+    if(k>mh){const lead=backward(base,marks,k,mh);join(o,le+L-lead.length,lead.length,i=>lead[i]);}
+    return{data:o,base,loop:{ls:le,le:le+L,turn:le},pts:[ls,le]};
+  }
   const x=Math.min(want,n-le,L>>1);join(o,le+L-x,x,i=>at(le+x-1-i));
-  return{data:o,base,loop:{ls:le,le:le+L},pts:[ls,le]};
+  if(h){for(let i=0;i<h;i++)o[le+L+i]=base[le-1-i];turn(le,le,1);}
+  return{data:o,base,loop:{ls:le+h,le:le+L+h,turn:le},pts:[ls,le]};
 }
 /* フォルマント保持（PSOLA）：1周期ごとの波形を切り出し、形を変えずに間隔だけ変える */
 function pitchMarks(d,pts){
@@ -495,22 +529,23 @@ function pitchMarks(d,pts){
   return out.map(m=>({m,T:T(m)}));
 }
 function psola(d,marks,r){
-  const n=d.length,out=new Float32Array(n),g=1/Math.sqrt(r);let t=marks[0].m,j=0;
+  const n=d.length,out=new Float32Array(n),ts=[],g=1/Math.sqrt(r);let t=marks[0].m,j=0;
   while(t>marks[0].T/r)t-=marks[0].T/r;
   while(t<n){
     while(j<marks.length-1&&Math.abs(marks[j+1].m-t)<=Math.abs(marks[j].m-t))j++;
+    ts.push(t);
     const{m,T}=marks[j],a=Math.max(0,Math.ceil(t-T)),b=Math.min(n-1,Math.floor(t+T));
     for(let i=a;i<=b;i++){const u=i-t,p=m+u;if(p>=0&&p<n-1)out[i]+=g*(.5+.5*Math.cos(Math.PI*u/T))*cubic(d,p);}
     t+=T/r;
   }
   let pk=0;for(const v of out)pk=Math.max(pk,Math.abs(v));if(pk>.95)for(let i=0;i<n;i++)out[i]*=.95/pk;
-  return out;
+  return[out,ts];
 }
 const keeping=()=>$('fmt').value==='keep'&&S.pitch;
 let cache=new Map(),warm=0;
 function keptVoice(note){
   const k=note-S.root;let e=cache.get(k);if(e)return e;
-  const{data:d,loop}=looped(psola(S.dry,S.marks,S.tune*2**(k/12)));
+  const{data:d,loop}=looped(...psola(S.dry,S.marks,S.tune*2**(k/12)));
   const buf=ctx.createBuffer(1,d.length,S.sr);buf.copyToChannel(d,0);
   e={buf,loop};cache.set(k,e);if(cache.size>48)cache.delete(cache.keys().next().value);
   return e;
@@ -535,8 +570,8 @@ function rebuild(){
   const fi=Math.min(Math.floor(S.sr*.002),d.length>>1),fo=Math.min(Math.floor(S.sr*(.008+.042*Math.min(1,level(d,d.length-S.sr*.01,S.sr*.02)/.15))),d.length>>2);
   for(let i=0;i<fi;i++)d[i]*=i/fi;
   for(let i=0;i<fo;i++)d[d.length-1-i]*=.5-.5*Math.cos(Math.PI*i/fo);
-  S.dry=d.slice();S.marks=keeping()?pitchMarks(S.dry,pts):null;
-  setLoop(S.dry);const v=looped(S.dry);S.loop=v.loop;
+  S.dry=d.slice();S.marks=S.pitch&&(keeping()||looping())?pitchMarks(S.dry,pts):null;
+  setLoop(S.dry);const v=looped(S.dry,S.marks?.map(q=>q.m));S.loop=v.loop;
   S.data=v.base;S.out=v.pts;
   S.buf=audio().createBuffer(1,v.data.length,S.sr);S.buf.copyToChannel(v.data,0);
   tune();$('save').disabled=$('auto').disabled=false;
@@ -707,8 +742,7 @@ function rawPos(q,L){
   const n=S.dry.length;
   if(L){
     if(q>=L.le)q=L.ls+(q-L.ls)%(L.le-L.ls);
-    const st=$('play').value,end=st==='alt'?(L.ls+L.le)/2:L.ls;
-    if(st!=='fwd'&&q>end)q=2*end-q;
+    if(L.turn&&q>L.turn){q=2*L.turn-q;if(L.low&&q<L.low)q=2*L.low-q;}
   }
   return toRaw(clamp(q,0,n),n);
 }
@@ -843,7 +877,7 @@ function move(e){
   draw();
 }
 function loopText(){
-  $('loopBox').hidden=!looping();$('xfRow').hidden=$('play').value==='alt';
+  $('loopBox').hidden=!looping();$('xfRow').hidden=$('play').value==='alt'&&!!S.pitch;
   $('loopO').textContent=!S.raw?'':S.pts?tr('{0}〜{1} 秒',((S.lo-S.start)/S.sr).toFixed(2),((S.hi-S.start)/S.sr).toFixed(2)):tr('短すぎてループ不可');
 }
 function show(){
