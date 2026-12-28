@@ -126,6 +126,7 @@ button,select,input{touch-action:manipulation}
 <section class="controls">
   <div>
     <div class="row"><span class="lab" data-h="root">ルートキー<small>基準の鍵盤</small></span><button class="step" id="rootDn" aria-label="ルートを半音下げる">−</button><span class="val" id="rootV">C4</span><button class="step" id="rootUp" aria-label="ルートを半音上げる">＋</button><button class="step" id="rootAuto">自動</button></div>
+    <div class="row"><span class="lab" data-h="det">音程の判定<small>オクターブ修正</small></span><button class="step" id="detDn" aria-label="判定を1オクターブ下げる">−8va</button><button class="step" id="detUp" aria-label="判定を1オクターブ上げる">＋8va</button></div>
     <div id="loopBox" hidden>
       <div class="row"><span class="lab" data-h="loop">ループ範囲<small>くり返す部分</small></span><output id="loopO"></output><button class="step" id="loopAuto">自動</button></div>
       <div class="row" id="xfRow"><label for="xf" data-h="xf">クロスフェード<small>つなぎ目</small></label><input id="xf" type="range" min="0" max="300" value="100"><output id="xfO"></output></div>
@@ -161,7 +162,7 @@ const $=id=>document.getElementById(id);
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false};
+const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false,octFix:0};
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -180,6 +181,10 @@ const EN={
 "ルートを半音下げる": "Lower root by a semitone",
 "ルートを半音上げる": "Raise root by a semitone",
 "自動": "Auto",
+"音程の判定": "Detected pitch",
+"オクターブ修正": "fix octave errors",
+"判定を1オクターブ下げる": "Correct the detected pitch down an octave",
+"判定を1オクターブ上げる": "Correct the detected pitch up an octave",
 "ループ範囲": "Loop range",
 "くり返す部分": "part that repeats",
 "クロスフェード": "Crossfade",
@@ -277,6 +282,7 @@ const EN={
 };
 const HELP_EN={"root": ["Root key", "The key your recording is assigned to. The further a key is from the root, the more the pitch is changed from the original sound. An orange dot marks it on the keyboard.", "Compare keys near the root with keys two octaves away and listen to how natural they sound."],
 "mode": ["Pitch correction", "Moves your sound to the nearest note of equal temperament, the tuning commonly used on pianos, which divides the octave into 12 equal semitones.", "Record your voice, then switch this off and on while playing along with another instrument."],
+"det": ["Detected pitch", "The pitch is found automatically, but some sounds are read an octave too high or too low, depending on the strength of their harmonics. The formant setting relies on this pitch, so an error also makes the timbre unnatural. Use these buttons to correct it.", "Sing one note, find it on another instrument, and compare it with the note name on screen."],
 "flat": ["Flatten pitch", "Reduces pitch movement within the sound, such as vibrato, drift, or a scoop at the start. At 100% the pitch becomes almost straight. Lower values keep some of the natural movement.", "Record your voice and compare 0%, 50% and 100%. When does it start to sound like a machine?"],
 "nz": ["Split noise", "Separates the sound into harmonics, which carry the pitch, and everything else: breath, room sound and hiss. Move the slider right to turn the noise down. Consonants and the scrape or pluck of a string also count as noise, so high values soften them. “Noise only” plays just the part that was split off.", "Press “Noise only” to hear how much breath your voice contains."],
 "fmt": ["Formant", "Parts of a sound that are strengthened by the resonance of a throat and mouth, or of an instrument’s body. They make “ah” differ from “ee” and give each voice its character. “Stays the same” keeps the timbre close to the original on every key. “Follows the pitch” moves it too, so high keys sound like a tiny creature.", "Record your voice and switch between the two while playing high keys."],
@@ -342,6 +348,30 @@ function analyse(x,sr){
   return out;
 }
 const midiOf=hz=>69+12*Math.log2(hz/+$('a4').value);
+// 高さ c が1オクターブ違っていないかを、倍音の並びで確かめる。
+// 奇数番目の倍音が両隣の偶数番目とほぼ同じ強さなら本物、ずっと弱ければ本当の高さは1オクターブ上
+function oddness(c,frames){
+  const hz=m=>+$('a4').value*2**((m-69)/12),f0=hz(c),N=2**Math.ceil(Math.log2(S.sr*4.5/f0)),w=hann(N),D=[];
+  const pick=frames.filter((_,i)=>i%Math.max(1,Math.floor(frames.length/12))===0);
+  for(const f of pick){
+    const p=Math.round(f.t*S.sr-N/2);if(p<0||p+N>S.raw.length)continue;
+    let m=midiOf(f.hz);m-=12*Math.round((m-c)/12);if(Math.abs(m-c)>3)continue;
+    const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=S.raw[p+i]*w[i];
+    fft(re,im);
+    const B=hz(m)*N/S.sr,lv=q=>{let e=1e-12;for(let k=Math.max(1,Math.floor(q*B-B*.12));k<=Math.min(N/2,Math.ceil(q*B+B*.12));k++)e=Math.max(e,re[k]**2+im[k]**2);return 10*Math.log10(e);};
+    for(let h=1;h<=15&&(h+1)*hz(m)<5000;h+=2){
+      const near=h===1?lv(2):(lv(h-1)+lv(h+1))/2,dip=(lv(h-.5)+lv(h+.5))/2,odd=lv(h);
+      if(near<dip+10)continue;
+      (D[h]??=[]).push(odd<dip+3?-24:Math.max(-24,odd-near));
+    }
+  }
+  const mid=a=>a.sort((x,y)=>x-y)[a.length>>1],v=D.filter(a=>a&&a.length>=2).map(mid);
+  return v.length>1?(mid(v)+v.reduce((a,b)=>a+b,0)/v.length)/2:null;
+}
+// 2倍音の強い声は1オクターブ高く判定されやすい。半分の高さの倍音が実際に並んでいれば下げる
+function octaveShift(c,frames){
+  if(c<42)return 0;const o=oddness(c-12,frames);return o!=null&&o>-14?-1:0;
+}
 function summarise(){
   const a=S.start/S.sr,b=S.end/S.sr,fr=S.contour.filter(f=>f.t>=a&&f.t<=b);
   const mx=Math.max(0,...fr.map(f=>f.rms)),loud=fr.filter(f=>f.rms>mx*.12),v=loud.filter(f=>f.clarity>.75);
@@ -349,6 +379,7 @@ function summarise(){
   const s=v.map(f=>({m:midiOf(f.hz),w:f.rms*f.clarity})).sort((p,q)=>p.m-q.m);
   let tot=s.reduce((p,q)=>p+q.w,0)/2,m=s[0].m;
   for(const q of s){tot-=q.w;if(tot<=0){m=q.m;break;}}
+  m+=12*(octaveShift(m,v)+S.octFix);
   S.pitch={midi:m,note:Math.round(m),cents:(m-Math.round(m))*100,hz:+$('a4').value*2**((m-69)/12)};
 }
 
@@ -742,7 +773,7 @@ function load(x,sr,label,fromRec=false){
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
   if(pk<.003){say('ほとんど無音でした。マイクの選択と入力音量を確認してください。',true);return false;}
   S.fromRec=fromRec;if(!rec)setRec(idleRec());
-  S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);snapEnds();S.manual=S.loopManual=false;
+  S.raw=x;S.sr=sr;[S.start,S.end]=autoRange(x,sr);snapEnds();S.manual=S.loopManual=false;S.octFix=0;
   $('solo').setAttribute('aria-pressed',false);S.contour=analyse(x,sr);
   summarise();autoRoot();S.base=clamp(Math.floor(S.root/12)*12,24,96);
   rebuild();show();buildKb();
@@ -1016,7 +1047,7 @@ function show(){
   const p=S.pitch,m=$('mode').value,c=p&&Math.round(p.cents);
   $('note').textContent=p?nn(p.note):tr('高さが不明');$('note').style.fontSize=p?'':'24px';
   $('detail').textContent=p?`${p.hz.toFixed(1)} Hz\n${tr('ずれ {0} セント',(c>0?'+':'')+c)}\n${tr(m==='none'?'補正なし':'平均律に補正済み')}${+$('flat').value?'\n'+tr('平坦化 {0} %',$('flat').value):''}${solo()?'\n'+tr('ノイズだけを鳴らしています'):''}`:tr('打楽器や雑音として使えます');
-  document.querySelectorAll('[name=fm]').forEach(r=>r.disabled=!p);$('flat').disabled=!p;$('nz').disabled=$('solo').disabled=!p&&S.start<S.sr*.06;
+  document.querySelectorAll('[name=fm]').forEach(r=>r.disabled=!p);$('flat').disabled=!p;$('detUp').disabled=!p||p.midi>96;$('detDn').disabled=!p||p.midi<36;$('nz').disabled=$('solo').disabled=!p&&S.start<S.sr*.06;
   document.querySelectorAll('.k.root').forEach(k=>k.classList.remove('root'));document.querySelector('.k[data-n="'+S.root+'"]')?.classList.add('root');
 }
 
@@ -1052,6 +1083,9 @@ document.querySelectorAll('[name=ps]').forEach(r=>r.onchange=()=>{$('play').valu
 document.querySelectorAll('[name=fm]').forEach(r=>r.onchange=()=>{$('fmt').value=r.value;rebuild();show();});
 $('flat').onchange=$('nz').onchange=()=>{rebuild();show();};
 $('solo').onclick=()=>{$('solo').setAttribute('aria-pressed',!solo());rebuild();show();};
+for(const[id,k]of[['detDn',-1],['detUp',1]])$(id).onclick=()=>{
+  S.octFix+=k;S.manual=false;summarise();autoRoot();S.base=clamp(Math.floor(S.root/12)*12,24,96);rebuild();show();buildKb();
+};
 $('mode').onchange=e=>{rebuild();show();e.target.blur();};
 $('a4').onchange=e=>{reread();e.target.blur();};
 $('rev').onchange=()=>{rebuild();show();};
@@ -1063,6 +1097,7 @@ for(const i of['flat','nz','fine','att','rel','vol','xf'])$(i).oninput=()=>{outs
 /* ---------- 用語の解説 ---------- */
 const HELP={
 root:['ルートキー（Root key）','録った音を割り当てる、基準の鍵盤です。ここから離れた鍵盤ほど、元の音から高さを大きく変えて鳴らします。鍵盤では橙の点で示します。','ルートキーの近くと、2オクターブ離れた鍵盤を弾き比べると、音の自然さが違います。'],
+det:['音程の判定','録った音の高さは自動で調べますが、倍音の強さによっては、1オクターブ上や下と判定することがあります。フォルマントの処理はこの高さをもとに行うので、判定がずれると音色も不自然になります。そのときは、このボタンで直してください。','声を1音録り、同じ高さをほかの楽器で探して、画面の音名と比べてみましょう。'],
 flat:['音程を平坦化','ビブラートや、だんだん下がる音程、出だしのしゃくりなど、音の途中の高さの揺れを減らします。100%でほぼまっすぐになり、小さくすると自然な揺れが残ります。','声を録って、0%、50%、100%を聞き比べましょう。どこから機械の声のように感じるでしょうか。'],
 nz:['ノイズ分離','音を、高さを感じさせる成分（倍音）と、それ以外の成分（息、部屋の音、「サー」という雑音など）に分けます。右へ動かすほどノイズが小さくなります。子音や、弦をはじく音・擦れる音もノイズに含まれるので、上げすぎるとやわらかくぼやけた音になります。「ノイズだけ」を押すと、分けたノイズだけを聞けます。','「ノイズだけ」を押して、自分の声に息の音がどれくらい含まれているか聞いてみましょう。'],
 mode:['ピッチ補正（Pitch correction）','録った音の高さを、平均律の一番近い音に合わせます。平均律は、1オクターブを12の等しい半音に分けた音の並びで、ピアノなどで広く使われています。','声を録って「補正しない」と切り替え、ほかの楽器と一緒に鳴らしてみましょう。'],
