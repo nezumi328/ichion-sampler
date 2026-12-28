@@ -117,7 +117,6 @@ button,select,input{touch-action:manipulation}
 .kbbar kbd{margin-left:8px}
 .kbbar kbd,.bender kbd{padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#fbfbf8;font-family:inherit;font-size:12px;font-weight:600;line-height:1.3;color:var(--sub)}
 .kbbar .lab{font-size:14px;color:var(--sub);margin-right:4px}
-@media(min-width:1080px){.kbbar{margin-top:-80px;width:max-content;position:relative;flex-direction:column-reverse;align-items:stretch;flex-wrap:nowrap}#br{flex:1}}
 @media(pointer:coarse){button:not(.q),select{min-height:44px;font-size:16px}.two label{min-height:44px;font-size:14px}.q{width:24px;height:24px;font-size:14px}.step{min-width:48px}.row{min-height:48px}.row input[type=range]{height:44px}.row input[type=checkbox]{width:24px;height:24px}.keys{display:none}}
 @media(max-width:900px){
   main{display:flex;flex-direction:column;padding:12px max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -141,11 +140,119 @@ button,select,input{touch-action:manipulation}
   .src{margin:6px 0;flex-wrap:nowrap;overflow-x:auto}.src button{flex:none}.src button{padding:6px 7px;font-size:13px;white-space:nowrap}#rec{min-width:104px}
   .bender{margin-top:4px}#kb{height:max(120px,calc(100vh - 170px));height:max(120px,calc(100dvh - 170px));margin-top:4px}
 }
+/* ---------- ラック機材風の外観 ---------- */
+:root{--body:#121314;--panel:#33373b;--ink:#eceeef;--sub:#b9bfc4;--line:#0b0c0d;--screen:#0b1411;--wave:#98f2c9;--red:#d8412c;--mark:#ffb03b;--lcd:#98f2c9;color-scheme:dark}
+body{background:#121314 repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 4px)}
+main{padding:14px 12px 28px;max-width:1112px}
+.unit{position:relative;margin:0 0 4px;padding:12px 36px;border:0;border-radius:4px;box-shadow:inset 0 1px 0 #ffffff3d,inset 0 -2px 2px #0008,0 3px 6px #000c;
+  background:repeating-linear-gradient(90deg,#ffffff07 0 1px,#0000 1px 3px),linear-gradient(var(--c1,#4d5257),var(--c2,#383c40))}
+.unit::before,.unit::after{content:"";position:absolute;top:9px;bottom:9px;width:14px;pointer-events:none;
+  background:radial-gradient(circle at 42% 38%,#eef1f3,#92989d 3.5px,#4a4f53 5.5px,#111 6.2px,#0000 6.8px) 0 0/14px 14px no-repeat,radial-gradient(circle at 42% 38%,#eef1f3,#92989d 3.5px,#4a4f53 5.5px,#111 6.2px,#0000 6.8px) 0 100%/14px 14px no-repeat}
+.unit::before{left:11px}.unit::after{right:11px}
+header.unit{--c1:#2b2e31;--c2:#1c1e20;align-items:center;margin-bottom:4px;gap:8px 14px}
+.u-smp{--c1:#4a545c;--c2:#353d43}.controls.unit{--c1:#54585c;--c2:#3e4246}.u-keys{--c1:#34373a;--c2:#232527}.perf.unit{--c1:#554a43;--c2:#3d3530;margin-top:0}
+/* 機材に貼るテープの名札 */
+h1{padding:2px 12px 3px;background:linear-gradient(#f3eedf,#dfd8c3);color:#1d1c19;border-radius:1px;box-shadow:0 1px 2px #000a;transform:rotate(-.5deg);font-size:21px;width:max-content;max-width:100%}
+h1 span{color:#5b564a;font-size:12px}.tag{margin-top:5px;font-size:11px;letter-spacing:.02em}
+#status{padding:6px 12px;background:var(--screen);color:var(--lcd);border-radius:4px;box-shadow:inset 0 2px 5px #000,0 1px 0 #ffffff26;font-size:13px;line-height:1.5}
+#status.err{color:#ff9c86}
+/* ボタン */
+button,select{background:linear-gradient(#5d6368,#3f4448);border:1px solid #0b0c0d;border-radius:5px;color:var(--ink);box-shadow:inset 0 1px 0 #ffffff40,0 2px 2px #0007;text-shadow:0 -1px 0 #0006}
+button:hover:not(:disabled){background:linear-gradient(#6b7177,#4a4f54)}
+button:active:not(:disabled){background:linear-gradient(#3a3e42,#4a4f54);box-shadow:inset 0 2px 4px #000a}
+:focus-visible{outline-color:#ffb03b}
+select{background:var(--screen);color:var(--lcd);box-shadow:inset 0 2px 5px #000,0 1px 0 #ffffff26;text-shadow:none}
+#rec{background:linear-gradient(#f0604a,#b32c19);border-color:#3c0c05}#rec:hover:not(:disabled){background:linear-gradient(#f8745f,#c23522)}
+#rec.on,#tRec.on{background:linear-gradient(#ff8d78,#f0432b);color:#fff;border-color:#3c0c05;box-shadow:0 0 14px #ff5a40b0,inset 0 1px 0 #fff8}
+#midi:disabled{border-color:#5a6065;box-shadow:none}
+.q{background:#0005;border-color:#0008;box-shadow:none;text-shadow:none;color:#cfd5d9}.q:hover:not(:disabled){background:#000a}
+/* 液晶 */
+.screen{background:radial-gradient(120% 160% at 50% 0,#12211b,#080f0c);border-radius:6px;padding:12px 14px;box-shadow:inset 0 3px 10px #000,0 1px 0 #ffffff33}
+#note{text-shadow:0 0 14px #98f2c966}#wave{height:120px}
+.src{margin:10px 0 0;gap:8px}
+.zoom button{text-shadow:none;box-shadow:none}
+/* 設定パネル */
+.controls{gap:0;padding-top:10px;padding-bottom:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.12fr)}
+.controls>div{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px 0;padding:0 14px}
+.controls>div:first-child{padding-left:0}.controls>div:last-child{padding-right:0}
+.controls>div+div{border-left:1px solid #0007;box-shadow:inset 1px 0 0 #ffffff1c}
+#loopBox{display:contents}
+.row{flex:1 0 100%;min-height:34px}.row small{opacity:1;color:#a4abb0}
+.row>label,.row>.lab{color:var(--ink)}
+.row output,#brO{height:20px;line-height:20px;background:var(--screen);color:var(--lcd);border-radius:3px;box-shadow:inset 0 1px 3px #000,0 1px 0 #ffffff26;text-align:center;font-size:12px;white-space:nowrap}
+.val{padding:4px 6px;background:var(--screen);color:var(--lcd);border-radius:3px;box-shadow:inset 0 1px 3px #000,0 1px 0 #ffffff26}
+#loopO{height:26px;line-height:26px;text-align:center}
+.row.kn{flex:0 0 25%;position:relative;flex-direction:column;justify-content:flex-start;gap:4px;min-height:0;padding-top:2px}
+.kn .knob{order:1}.kn output,.kn #nzO{order:2;width:62px}.kn>label{order:3;width:100%!important;text-align:center;font-size:11px!important;line-height:1.25;letter-spacing:-.02em}.kn small{font-size:9.5px}
+.kn .q{position:absolute;top:0;left:calc(50% + 19px);width:17px;height:17px;font-size:10px;margin:0}
+.knob{position:relative;display:block;flex:none;width:46px;height:46px;border-radius:50%;touch-action:none;cursor:ns-resize;
+  background:radial-gradient(circle,#26292b 0 62%,#0000 63%),conic-gradient(from 225deg,#0c0e0f calc(var(--a,0)*270deg),var(--mark) 0 calc(var(--b,0)*270deg),#0c0e0f 0 270deg,#0000 0)}
+.knob i{position:absolute;inset:6px;border-radius:50%;pointer-events:none;transform:rotate(calc(var(--v,0)*270deg - 135deg));box-shadow:0 3px 5px #000b}
+.knob i::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#565c61 0 46%,#2a2d30 50%,#3a3f43 66%,#17191a);transform:rotate(calc(135deg - var(--v,0)*270deg))}
+.knob i::after{content:"";position:absolute;left:50%;top:1px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 2px #000}
+.knob input[type=range]{position:absolute;inset:0;width:100%;height:100%;min-width:0;margin:0;opacity:0;pointer-events:none}
+.knob:has(:focus-visible){outline:2px solid #ffb03b;outline-offset:1px}.knob:has(:disabled){opacity:.4;cursor:default}
+.bar .knob{width:36px;height:36px}.bar .knob i::after{height:9px}
+/* ランプ付きの切り替えボタン */
+.modes label,.two label,#solo{background:linear-gradient(#4a4f54,#33373a);border-color:#0b0c0d;color:#c9cfd3;box-shadow:inset 0 1px 0 #ffffff30,0 2px 2px #0007}
+.modes label{padding-top:9px}.modes label:hover{background:linear-gradient(#565c61,#3b4044)}
+.modes label::before,.two label::before,#solo::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#1a1c1d;box-shadow:inset 0 1px 1px #000,0 1px 0 #ffffff2a}
+.modes label::before{position:absolute;top:4px;left:50%;width:16px;height:3px;margin-left:-8px;border-radius:2px}
+.two label::before{margin-right:5px}#solo::before{display:inline-block;margin-right:5px;vertical-align:1px}
+.modes label:has(:checked),.two label:has(:checked),#solo[aria-pressed=true]{background:linear-gradient(#25282a,#303437);border-color:#0b0c0d;color:#ffd392;box-shadow:inset 0 2px 5px #000b}
+.modes label:has(:checked)::before,.two label:has(:checked)::before,#solo[aria-pressed=true]::before,#rev:checked::after{background:#ffb03b;box-shadow:0 0 8px 1px #ffb03bcc}
+.modes .lb,.modes label:has(:checked) .lb{stroke:#6fc0ff}
+.row:has(.two){flex-wrap:wrap;gap:2px 8px}.two{flex:1 0 100%;grid-template-columns:1fr 1fr;gap:6px}.two label{font-size:11px;padding:3px 5px;letter-spacing:-.04em;line-height:1.25}
+.pair{flex:1 0 100%;display:flex;gap:14px}.pair .row{flex:1 1 0;min-width:0;flex-wrap:wrap;gap:2px 6px}.pair .row:last-child{flex:0 0 116px}.pair .lab,.pair label{width:auto!important}.pair select{padding:4px 6px;font-size:13px}.pair .row{display:grid;grid-template-columns:auto 1fr auto;align-content:start;align-items:center;gap:3px 6px}.pair .q{justify-self:start}.pair .row:first-child select{grid-column:1/-1}.pair .row:last-child select{grid-column:1/3}.pair small{display:none}
+.soloRow.row{flex:0 0 25%;min-height:0;align-items:center;justify-content:center}#solo{padding:6px 5px;font-size:10.5px;letter-spacing:-.03em;line-height:1.25}
+#rev{appearance:none;-webkit-appearance:none;position:relative;width:42px;height:22px;margin:0;border:1px solid #0b0c0d;border-radius:5px;background:linear-gradient(#5d6368,#3f4448);box-shadow:inset 0 1px 0 #ffffff40,0 2px 2px #0007;cursor:pointer}
+#rev::after{content:"";position:absolute;left:12px;top:8px;width:16px;height:4px;border-radius:2px;background:#1a1c1d}#rev:checked{background:linear-gradient(#25282a,#303437)}
+#loopBox .row{order:1}.kn:has(#spd){order:2}#loopBox .kn{order:3}
+.controls>div:first-child>.kn,#loopBox .kn{flex-basis:33%}
+.controls .step{padding-left:10px;padding-right:10px}
+@media(min-width:901px) and (max-width:1180px){
+  .controls.unit{padding-left:32px;padding-right:32px}.controls>div{padding:0 10px}.controls>div:first-child .row{gap:6px}.controls>div:first-child .row>.lab{width:84px;font-size:12px;letter-spacing:-.03em}
+  .controls .step{padding-left:7px;padding-right:7px;font-size:13px}.pair{gap:8px}.pair .row:last-child{flex-basis:122px}.pair .row{gap:3px 4px}.pair .lab,.pair label{letter-spacing:-.03em!important}
+}
+html[lang=en] .pair .row:last-child{flex-basis:148px}html[lang=en] .controls>div>.row:not(.kn){column-gap:5px}
+@media(min-width:901px) and (max-width:1020px){
+  .controls.unit{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.controls>div:nth-child(2){padding-right:0}
+  .controls>div:nth-child(3){grid-column:1/-1;padding:10px 0 0;margin-top:10px;border-left:0;border-top:1px solid #0007;box-shadow:inset 0 1px 0 #ffffff1c}
+}
+/* 鍵盤 */
+.kbbar{gap:4px 30px}.kbbar .lab{color:var(--ink);font-size:13px}.kbbar .step{padding:3px 12px}
+.kbbar kbd,.bender kbd{background:#1b1d1f;border-color:#000;color:#cfd5d9;text-shadow:none}
+.bender{color:var(--sub)}.wheel{box-shadow:inset 0 0 8px #000,0 1px 0 #ffffff2e}
+#kb{height:180px;padding:0;border-top:3px solid #5d1713}
+.k{color:#1c2622}.k small{color:#53605a}.k.w{background:linear-gradient(#e2e2dc,#fbfbf8 14%,#f4f4ef);border-color:#6f7670}
+.k.b{background:linear-gradient(90deg,#0b0c0d,#3a3e41 18% 82%,#0b0c0d);box-shadow:inset 0 -7px 0 #1b1d1e,0 3px 4px #0009;color:#e8ecef}
+.k.on{background:#7fe0b4;color:#10201a}
+/* 演奏・小窓・解説 */
+.perf .lab,.perf .pos,#tName{color:var(--sub)}#tPos{accent-color:#ffb03b}#tTime{padding:0 8px;background:var(--screen);color:var(--lcd);border-radius:3px}#tTime:empty{display:none}
+#lib{background:linear-gradient(#4a4f54,#34383c);border-color:#000}#libName{background:var(--screen);color:var(--lcd);border-color:#000}
+#libMsg.err,#libList .del{color:#ffab98}#tip{background:#f3eedf;color:#1d1c19;border-color:#0b0c0d;box-shadow:0 8px 26px #000b}
+body.drop::after{background:#121314e8;border-color:var(--mark)}
+.hint{padding:0 12px}#lib .hint{padding:0}
+@media(pointer:coarse){.kn .knob{width:54px;height:54px}.bar .knob{width:46px;height:46px}.knob input[type=range]{height:100%}.kn .q{width:22px;height:22px}#rev{width:54px;height:30px}#rev::after{left:18px;top:12px}.two label{font-size:12.5px}#solo{font-size:12px}}
+@media(max-width:900px){
+  main{padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
+  .unit{padding:10px 12px}.unit::before,.unit::after{display:none}.controls.unit{margin-top:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .controls>div:nth-child(2){padding-right:0}.controls>div:nth-child(3){grid-column:1/-1;padding:10px 0 0;margin-top:10px;border-left:0;border-top:1px solid #0007;box-shadow:inset 0 1px 0 #ffffff1c}
+}
+@media(max-width:560px){
+  .controls.unit{display:flex;flex-wrap:wrap;gap:8px 0}.controls .row{order:0}.controls .row:has(#rev),.controls .kn:has(#att),.controls .kn:has(#rel),.controls .kn:has(#vol),.controls .kn:has(#even){order:3}
+  .modeRow{flex:1 0 100%}#loopBox .row{order:2}#loopBox .kn,.controls .kn:has(#spd){order:3}.controls>div>.kn,#loopBox .kn{flex-basis:25%!important}h1{font-size:17px;padding:2px 9px 3px;white-space:nowrap}h1 span{font-size:10.5px}.controls .two label{font-size:11px;letter-spacing:-.05em}#kb{height:190px}
+}
+@media(max-height:480px) and (max-width:950px){
+  .u-smp{display:contents}.src{order:0;margin:0 0 4px;padding:2px 4px 4px}.u-keys{order:0}.screen{margin:4px 0}header.unit{padding:6px 10px}h1{font-size:16px;padding:1px 8px}h1 span{display:none}
+  .u-keys{padding:6px 10px}.bar .knob{width:32px;height:32px}#kb{height:max(120px,calc(100vh - 176px));height:max(120px,calc(100dvh - 176px))}
+}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>Ichion Sampler <span>一音サンプラー</span></h1><p class="tag" lang="en">One sound from you. A whole instrument.</p></div><div id="status" role="status">録音するか、音声ファイルを読み込んでください。</div><button id="midi">MIDIキーボードを接続</button><button id="lang" type="button"></button></header>
+<header class="unit"><div><h1>Ichion Sampler <span>一音サンプラー</span></h1><p class="tag" lang="en">One sound from you. A whole instrument.</p></div><div id="status" role="status">録音するか、音声ファイルを読み込んでください。</div><button id="midi">MIDIキーボードを接続</button><button id="lang" type="button"></button></header>
+<div class="unit u-smp">
 <section class="screen">
   <div><div id="note">--</div><div id="detail">音はまだありません</div></div>
   <div class="wavebox"><canvas id="wave" aria-label="波形。両端の線をドラッグして使う範囲を決めます"></canvas><div id="head"></div></div>
@@ -159,6 +266,7 @@ button,select,input{touch-action:manipulation}
   <button id="save" disabled>音をWAVで書き出す</button>
   <button id="libOpen" aria-haspopup="dialog">音の保存・呼び出し</button>
 </div>
+</div>
 <dialog id="lib" aria-labelledby="libT">
   <div class="libHead"><h2 id="libT">音の保存・呼び出し</h2><button id="libX">閉じる</button></div>
   <form id="libForm"><label for="libName">いまの音の名前</label><div><input id="libName" maxlength="60" autocomplete="off"><button id="libSave"></button></div></form>
@@ -167,7 +275,7 @@ button,select,input{touch-action:manipulation}
   <button id="libFile">ファイルから読み込む</button>
   <p class="hint">録った音と設定を、このブラウザの中に保存します（音量は含みません）。別の端末やブラウザからは見えません。サイトのデータを消したり、Safariで1週間ほど使わなかったりすると消えることがあるので、大切な音はファイルにも書き出してください。</p>
 </dialog>
-<section class="controls">
+<section class="controls unit">
   <div>
     <div class="row"><span class="lab" data-h="root">ルートキー<small>基準の鍵盤</small></span><button class="step" id="rootDn" aria-label="ルートを半音下げる">−</button><span class="val" id="rootV">C4</span><button class="step" id="rootUp" aria-label="ルートを半音上げる">＋</button><button class="step" id="rootAuto">自動</button></div>
     <div class="row"><span class="lab" data-h="det">音程の判定<small>オクターブ修正</small></span><button class="step" id="detDn" aria-label="判定を1オクターブ下げる">−8va</button><button class="step" id="detUp" aria-label="判定を1オクターブ上げる">＋8va</button></div>
@@ -178,12 +286,15 @@ button,select,input{touch-action:manipulation}
     </div>
   </div>
   <div>
+    <div class="pair">
     <div class="row"><label for="mode" data-h="mode">ピッチ補正<small>音の高さ</small></label><select id="mode"><option value="none">補正しない</option><option value="static" selected>平均律に合わせる</option></select></div>
-    <div class="row"><label for="flat" data-h="flat">音程を平坦化<small>揺れを減らす</small></label><input id="flat" type="range" min="0" max="100" step="5" value="0"><output id="flatO"></output></div>
-    <div class="row"><label for="nz" data-h="nz">ノイズ分離<small>息や周囲の音</small></label><input id="nz" type="range" min="0" max="100" step="5" value="0"><output id="nzO"></output><button class="step" id="solo" aria-pressed="false">ノイズだけ</button></div>
-    <div class="row"><span class="lab" data-h="fmt">フォルマント<small>音色</small></span><div class="two" role="radiogroup" aria-label="フォルマント（音色）"><input type="hidden" id="fmt" value="keep"><label><input type="radio" name="fm" value="keep" checked><span>音の高さが変わっても<b>保持</b></span></label><label><input type="radio" name="fm" value="move"><span>音の高さに応じて<b>変化</b></span></label></div></div>
     <div class="row"><label for="a4" data-h="a4">基準ピッチ<small>A4（ラ）</small></label><select id="a4"><option>440</option><option>441</option><option>442</option><option>443</option></select><span>Hz</span></div>
+    </div>
+    <div class="row"><label for="flat" data-h="flat">音程を平坦化<small>揺れを減らす</small></label><input id="flat" type="range" min="0" max="100" step="5" value="0"><output id="flatO"></output></div>
+    <div class="row"><label for="nz" data-h="nz">ノイズ分離<small>息や周囲の音</small></label><input id="nz" type="range" min="0" max="100" step="5" value="0"><output id="nzO"></output></div>
+    <div class="row soloRow"><button class="step" id="solo" aria-pressed="false">ノイズだけ</button></div>
     <div class="row"><label for="fine" data-h="fine">微調整<small>セント</small></label><input id="fine" type="range" min="-50" max="50" value="0"><output id="fineO"></output></div>
+    <div class="row"><span class="lab" data-h="fmt">フォルマント<small>音色</small></span><div class="two" role="radiogroup" aria-label="フォルマント（音色）"><input type="hidden" id="fmt" value="keep"><label><input type="radio" name="fm" value="keep" checked><span>音の高さが変わっても<b>保持</b></span></label><label><input type="radio" name="fm" value="move"><span>音の高さに応じて<b>変化</b></span></label></div></div>
   </div>
   <div>
     <div class="modeRow"><div class="modes" role="radiogroup" aria-label="鳴らし方"><input type="hidden" id="play" value="hold"><label title="鍵盤を押している間だけ鳴らす"><input type="radio" name="ps" value="hold" aria-label="押す間：鍵盤を押している間だけ鳴らす" checked><svg viewBox="0 0 44 24" aria-hidden="true"><path d="M22 2v11m-5-5 5 5 5-5M9 20h26"/></svg><span>押す間</span></label><label title="鍵盤を離しても最後まで鳴らす"><input type="radio" name="ps" value="shot" aria-label="最後まで：鍵盤を離しても最後まで鳴らす"><svg viewBox="0 0 44 24" aria-hidden="true"><path d="M5 12h29m-6-6 6 6-6 6M39 4v16"/></svg><span>最後まで</span></label><label title="青い線の間を、同じ向きにくり返す"><input type="radio" name="ps" value="fwd" aria-label="くり返し：青い線の間を、同じ向きにくり返す"><svg viewBox="0 0 44 24" aria-hidden="true"><path class="lb" d="M4 3v18M40 3v18"/><path d="M10 8h23m-4-4 4 4-4 4M10 16h23m-4-4 4 4-4 4"/></svg><span>くり返し</span></label><label title="青い線の間を、行ったり来たりする"><input type="radio" name="ps" value="alt" aria-label="往復：青い線の間を、行ったり来たりする"><svg viewBox="0 0 44 24" aria-hidden="true"><path class="lb" d="M4 3v18M40 3v18"/><path d="M10 8h23m-4-4 4 4-4 4M34 16H11m4-4-4 4 4 4"/></svg><span>往復</span></label><label title="青い線の間を、逆向きにくり返す"><input type="radio" name="ps" value="back" aria-label="逆向き：青い線の間を、逆向きにくり返す"><svg viewBox="0 0 44 24" aria-hidden="true"><path class="lb" d="M4 3v18M40 3v18"/><path d="M34 8H11m4-4-4 4 4 4M34 16H11m4-4-4 4 4 4"/></svg><span>逆向き</span></label></div><span data-h="play"></span></div>
@@ -194,10 +305,12 @@ button,select,input{touch-action:manipulation}
     <div class="row"><label for="rev" data-h="rev">リバース<small>逆再生</small></label><input id="rev" type="checkbox"></div>
   </div>
 </section>
+<div class="unit u-keys">
 <div class="kbbar"><div class="bar"><label class="lab" for="br" data-h="bend">ベンド幅</label><input id="br" type="range" min="1" max="24" value="2"><output id="brO"></output></div><div class="bar"><span class="lab" data-h="oct">オクターブ</span><button class="step" id="octDn" aria-label="鍵盤を1オクターブ下げる" aria-keyshortcuts="Z">−<kbd class="keys">Z</kbd></button><span class="val" id="octV">C4</span><button class="step" id="octUp" aria-label="鍵盤を1オクターブ上げる" aria-keyshortcuts="X">＋<kbd class="keys">X</kbd></button></div></div>
 <div id="tip" popover role="dialog" aria-labelledby="tipT"><h2 id="tipT"></h2><p id="tipB"></p></div>
 <div class="kbrow"><div class="bender"><kbd class="keys">2</kbd><div id="wheel" class="wheel" role="slider" tabindex="0" aria-orientation="vertical" aria-label="ピッチベンドホイール"><i></i></div><kbd class="keys">1</kbd><span>ベンド</span></div><div class="bender"><kbd class="keys">8</kbd><div id="mwheel" class="wheel" role="slider" tabindex="0" aria-orientation="vertical" aria-label="モジュレーションホイール（ビブラートの深さ）" aria-valuemin="0" aria-valuemax="127"><i></i></div><kbd class="keys">3</kbd><span lang="en">MOD</span></div><div id="kb" aria-label="鍵盤"></div></div>
-<section class="perf" aria-label="演奏">
+</div>
+<section class="perf unit" aria-label="演奏">
   <span class="lab" data-h="perf">演奏</span>
   <button id="tRec"></button><button id="tPlay" disabled></button>
   <button id="tOpen" data-h="score">MIDI・MusicXMLを選ぶ</button><input id="tFile" type="file" accept=".mid,.midi,.kar,.musicxml,.mxl,.xml,audio/midi,audio/x-midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden>
@@ -207,7 +320,7 @@ button,select,input{touch-action:manipulation}
 </section>
 <p class="hint keys" id="typing"></p>
 <p class="hint keys">文字キー（GarageBandのミュージックタイピングと同じ配列）：A〜の段が白鍵、上の段が黒鍵。Z / X オクターブ、C / V 音の強さ、1 / 2 ピッチベンド（押している間）、3〜8 ビブラート（3で切）、スペース 演奏の再生 / 停止。音の録音は Shift + R。</p>
-<p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。</p>
+<p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。つまみは上下にドラッグして回します。Shiftを押しながらだと細かく動き、ダブルクリックで最初の値に戻ります。</p>
 <p class="hint">橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。</p>
 <p class="hint">録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。</p>
 <p class="hint"><span id="ver"></span><span id="recInfo"></span></p>
@@ -219,7 +332,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-28v';
+const VERSION='2026-12-29a';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -353,7 +466,7 @@ const EN={
 "鍵盤": "Keyboard",
 "文字キー（GarageBandのミュージックタイピングと同じ配列）：A〜の段が白鍵、上の段が黒鍵。Z / X オクターブ、C / V 音の強さ、1 / 2 ピッチベンド（押している間）、3〜8 ビブラート（3で切）、スペース 演奏の再生 / 停止。音の録音は Shift + R。": "Computer keys (same layout as Musical Typing in GarageBand): the A row plays white keys and the row above plays black keys. Z / X octave, C / V velocity, 1 / 2 pitch bend (while held), 3–8 vibrato (3 turns it off), Space plays / stops the performance. Shift + R records a sound.",
 "音の強さ {0}　ビブラート {1}": "Velocity {0}   Vibrato {1}",
-"波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。": "On the waveform, orange lines mark the part to use and blue lines mark the loop. S is the start and E is the end. Drag them to adjust. Zoom in to place them precisely in a long sound.",
+"波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。つまみは上下にドラッグして回します。Shiftを押しながらだと細かく動き、ダブルクリックで最初の値に戻ります。": "On the waveform, orange lines mark the part to use and blue lines mark the loop. S is the start and E is the end. Drag them to adjust. Zoom in to place them precisely in a long sound. Drag a knob up or down to turn it; hold Shift for fine steps, double-click to reset.",
 "波形を縮小": "Zoom out",
 "波形を拡大": "Zoom in",
 "始点のまわりを拡大": "Zoom to start",
@@ -1864,7 +1977,22 @@ $('rev').onchange=()=>{rebuild();show();};
 function setVol(){if(master)master.gain.value=(+$('vol').value/100)**2;}
 $('loopAuto').onclick=()=>{S.loopManual=false;rebuild();show();};
 $('xf').onchange=()=>rebuild();
-function outs(){$('brO').textContent=tr('±{0} 半音',S.br);$('xfO').textContent=$('xf').value+' ms';$('flatO').textContent=$('flat').value+' %';$('nzO').textContent=$('nz').value+' %';$('fineO').textContent=$('fine').value+' ct';$('attO').textContent=$('att').value+' ms';$('relO').textContent=$('rel').value+' ms';$('spdO').textContent=$('spd').value+' %';$('evenO').textContent=$('even').value+' %';$('volO').textContent=$('vol').value+' %';}
+/* つまみ：見えないスライダーを重ねてあり、キーボードの矢印キーや読み上げでもそのまま操作できる */
+const KNOB=['spd','xf','flat','nz','fine','att','rel','vol','even','br'].map(id=>{
+  const e=$(id),b=document.createElement('span'),lo=+e.min,hi=+e.max,cur=id==='att'||id==='rel'?2.5:1; // 時間は短いほうを細かく動かせる
+  b.className='knob';e.before(b);b.append(e,document.createElement('i'));b.parentElement.classList.toggle('kn',b.parentElement.classList.contains('row'));
+  const k={e,b,lo,hi,cur,zero:id==='fine'?.5:id==='spd'?75/175:0},pos=()=>((+e.value-lo)/(hi-lo))**(1/cur),fire=t=>e.dispatchEvent(new Event(t,{bubbles:true}));k.pos=pos;let g=null;
+  b.onpointerdown=v=>{if(e.disabled||v.button>0||g)return;v.preventDefault();b.setPointerCapture(v.pointerId);e.focus({preventScroll:true});g={id:v.pointerId,x:v.clientX,y:v.clientY,p:pos(),from:e.value};};
+  b.onpointermove=v=>{
+    if(g?.id!==v.pointerId)return;g.p+=(g.y-v.clientY+v.clientX-g.x)/(v.shiftKey?900:170);g.x=v.clientX;g.y=v.clientY;
+    const was=e.value;e.value=lo+(hi-lo)*clamp(g.p,0,1)**cur;if(e.value!==was)fire('input');
+  };
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=v=>{if(g?.id!==v.pointerId)return;const c=g.from!==e.value;g=null;if(c)fire('change');};
+  b.ondblclick=()=>{if(e.disabled||e.value===e.defaultValue)return;e.value=e.defaultValue;fire('input');fire('change');};
+  return k;
+});
+function knobs(){for(const{b,pos,zero}of KNOB){const v=pos();b.style.setProperty('--v',v.toFixed(4));b.style.setProperty('--a',Math.min(v,zero).toFixed(4));b.style.setProperty('--b',Math.max(v,zero).toFixed(4));}}
+function outs(){knobs();$('brO').textContent=tr('±{0} 半音',S.br);$('xfO').textContent=$('xf').value+' ms';$('flatO').textContent=$('flat').value+' %';$('nzO').textContent=$('nz').value+' %';$('fineO').textContent=$('fine').value+' ct';$('attO').textContent=$('att').value+' ms';$('relO').textContent=$('rel').value+' ms';$('spdO').textContent=$('spd').value+' %';$('evenO').textContent=$('even').value+' %';$('volO').textContent=$('vol').value+' %';}
 for(const i of['flat','nz','fine','att','rel','vol','xf','even','spd'])$(i).oninput=()=>{outs();if(i==='fine'&&ctx)tune();if(i==='vol')setVol();};
 /* ---------- 用語の解説 ---------- */
 const HELP={
