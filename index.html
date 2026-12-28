@@ -93,7 +93,7 @@ button,select,input{touch-action:manipulation}
   </div>
   <div>
     <div class="row"><label for="mode">ピッチ補正</label><select id="mode"><option value="none">補正しない</option><option value="static" selected>平均律に合わせる</option><option value="flat">平均律に合わせ、揺れも平らにする</option></select></div>
-    <div class="row"><label for="fmt">フォルマント</label><select id="fmt"><option value="move">ピッチに連動して変わる</option><option value="keep">保持する</option></select></div>
+    <div class="row"><label for="fmt">フォルマント</label><select id="fmt"><option value="move">ピッチに連動して変わる</option><option value="keep" selected>保持する</option></select></div>
     <div class="row"><label for="a4">基準A4</label><select id="a4"><option>440</option><option>441</option><option>442</option><option>443</option></select><span>Hz</span></div>
     <div class="row"><label for="fine">微調整</label><input id="fine" type="range" min="-50" max="50" value="0"><output id="fineO"></output></div>
   </div>
@@ -430,12 +430,19 @@ function light(n,o){document.querySelector('.k[data-n="'+n+'"]')?.classList.togg
 
 /* ---------- 文字キー ---------- */
 const CODES=['KeyA','KeyW','KeyS','KeyE','KeyD','KeyF','KeyT','KeyG','KeyY','KeyH','KeyU','KeyJ','KeyK','KeyO','KeyL','KeyP','Semicolon','Quote'];
-const CAPS=['A','W','S','E','D','F','T','G','Y','H','U','J','K','O','L','P',';',':'];
+const CAPS=['A','W','S','E','D','F','T','G','Y','H','U','J','K','O','L','P',';',"'"];
+// 刻印の表示だけを実際の配列（US・JISなど）に合わせる。演奏の判定はキーの位置（e.code）で行う
+function setCap(i,t){
+  if(!t||!/^[!-~]$/.test(t))return;t=t.toUpperCase();if(CAPS[i]===t)return;CAPS[i]=t;
+  const el=document.querySelector('.k[data-n="'+(S.base+i)+'"] .keys');if(el)el.textContent=t;
+}
+async function readLayout(){try{const m=await navigator.keyboard.getLayoutMap();CODES.forEach((c,i)=>setCap(i,m.get(c)));}catch(e){}}
+readLayout();addEventListener('focus',readLayout);
 const down=new Map();
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='SELECT')return;
   const i=CODES.indexOf(e.code);
-  if(i>=0){e.preventDefault();if(e.repeat||down.has(e.code))return;const n=S.base+i;down.set(e.code,n);on(n);return;}
+  if(i>=0){e.preventDefault();if(!e.shiftKey)setCap(i,e.key);if(e.repeat||down.has(e.code))return;const n=S.base+i;down.set(e.code,n);on(n);return;}
   if(e.repeat)return;
   if(e.code==='KeyZ')oct(-12);else if(e.code==='KeyX')oct(12);else if(e.code==='KeyR')startRec();
 });
