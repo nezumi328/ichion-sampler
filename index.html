@@ -164,7 +164,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false,octFix:0,id:0};
-const VERSION='2026-12-28c';
+const VERSION='2026-12-28d';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -260,6 +260,7 @@ const EN={
 "録音を取り消しました。": "Recording cancelled.",
 "録音が短すぎました。もう一度どうぞ。": "That was too short. Please try again.",
 "録音しました": "Recorded",
+"録音しましたが、マイクの音がブラウザの拡張機能（ボイスチェンジャーなど）で加工されています。元の声で録るには、拡張機能をオフにして、ページを再読み込みしてください。": "Recorded, but a browser extension (such as a voice changer) is altering the microphone. To record your real voice, turn the extension off and reload this page.",
 "録音の記録を保存": "Save recording report",
 "録音：{0}・{1} Hz・{2}": "Recording: {0}, {1} Hz, {2}",
 "録音の記録を ichion_check.json に保存しました。": "Saved the recording report as ichion_check.json.",
@@ -893,6 +894,8 @@ async function stopRec(auto){
   const a=Math.floor(sr*.12),b=all.length-(auto===true?0:Math.floor(sr*.1));
   if(b-a<sr*.05){show();return say('録音が短すぎました。もう一度どうぞ。',true);}
   if(!load(all.slice(a,b),sr,()=>tr('録音しました'),true))show();
+  // 本物のマイクではなく、ブラウザ内で加工された音が届いている（ボイスチェンジャーの拡張機能など）
+  else if(/DestinationNode/.test(r.mic||''))say('録音しましたが、マイクの音がブラウザの拡張機能（ボイスチェンジャーなど）で加工されています。元の声で録るには、拡張機能をオフにして、ページを再読み込みしてください。',true);
   recInfo();
 }
 /* 録音の記録：不具合を調べるため、2つの方式で録れた音と機器の情報を、本人が選んだときだけファイルに保存する */
