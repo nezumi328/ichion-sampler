@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ichion Sampler</title>
 <meta name="description" content="One sound from you. A whole instrument. 録った一音を、そのまま鍵盤で弾けるサンプラー。">
 <meta property="og:title" content="Ichion Sampler">
@@ -27,7 +27,7 @@ button:disabled{opacity:.45;cursor:default}
 .screen{background:var(--screen);color:var(--wave);border-radius:10px;padding:16px;display:grid;grid-template-columns:200px 1fr;gap:18px}
 #note{font-size:58px;line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
 #detail{color:#93b3a3;font-size:14px;font-variant-numeric:tabular-nums;white-space:pre-line;margin-top:8px}
-#wave{width:100%;height:170px;display:block;touch-action:none;cursor:ew-resize}
+#wave{width:100%;height:170px;display:block;touch-action:pan-y;cursor:ew-resize}
 .src{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
 #rec{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;min-width:170px}
 #rec:hover{background:#b02a19}
@@ -50,7 +50,28 @@ button:disabled{opacity:.45;cursor:default}
 .k.b.root::before{bottom:38px}
 .hint{color:var(--sub);font-size:13px;margin:10px 0 0}
 body.drop::after{content:"ここに放すと読み込みます";position:fixed;inset:12px;border:3px dashed #2f7f62;border-radius:12px;background:#e6e9e3e8;display:grid;place-items:center;font-size:24px;font-weight:700;z-index:9}
-@media(max-width:800px){.screen,.controls{grid-template-columns:1fr}#kb{height:150px}}
+button,select,input{touch-action:manipulation}
+#kb,#wave,button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.kbbar{display:flex;align-items:center;gap:8px}
+.kbbar .lab{font-size:14px;color:var(--sub);margin-right:4px}
+@media(min-width:901px){.kbbar{margin-top:-52px;width:max-content;position:relative}}
+@media(pointer:coarse){button,select{min-height:44px;font-size:16px}.step{min-width:48px}.row{min-height:48px}.row input[type=range]{height:44px}.row input[type=checkbox]{width:24px;height:24px}.keys{display:none}}
+@media(max-width:900px){
+  main{display:flex;flex-direction:column;padding:12px max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .controls{order:2;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:16px}.hint{order:3}
+  .screen{grid-template-columns:130px 1fr;gap:12px;padding:12px}#note{font-size:44px}#detail{font-size:13px;margin-top:4px}#wave{height:120px}
+  header{gap:4px 14px;margin-bottom:10px}.src{margin:10px 0;gap:8px}
+}
+@media(max-width:560px){
+  .controls{grid-template-columns:minmax(0,1fr);gap:4px}.src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.src button{padding:7px 6px}#rec{grid-column:1/-1;min-height:52px}
+  #status{flex-basis:100%;font-size:14px;min-height:2.9em}#kb{height:200px}
+}
+@media(max-height:480px) and (max-width:950px){
+  .tag{display:none}header{margin-bottom:6px}#status{font-size:13px}
+  main{padding-top:6px}.screen{order:1;margin-top:12px}.kbbar button{min-height:38px}
+  .src{margin:6px 0;flex-wrap:nowrap}.src button{padding:6px 10px;font-size:14px;white-space:nowrap}#rec{min-width:130px}
+  #kb{height:max(120px,calc(100vh - 170px));height:max(120px,calc(100dvh - 170px));margin-top:4px}
+}
 </style>
 </head>
 <body>
@@ -61,7 +82,7 @@ body.drop::after{content:"ここに放すと読み込みます";position:fixed;i
   <canvas id="wave" aria-label="波形。両端の線をドラッグして使う範囲を決めます"></canvas>
 </section>
 <div class="src">
-  <button id="rec">録音する（R）</button>
+  <button id="rec">録音する</button>
   <button id="open">音声ファイルを選ぶ</button><input id="file" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.flac" hidden>
   <button id="demo">見本の音を使う</button>
   <button id="save" disabled>WAVで書き出す</button>
@@ -69,7 +90,6 @@ body.drop::after{content:"ここに放すと読み込みます";position:fixed;i
 <section class="controls">
   <div>
     <div class="row"><span class="lab">ルートキー</span><button class="step" id="rootDn" aria-label="ルートを半音下げる">−</button><span class="val" id="rootV">C4</span><button class="step" id="rootUp" aria-label="ルートを半音上げる">＋</button><button class="step" id="rootAuto">自動</button></div>
-    <div class="row"><span class="lab">オクターブ</span><button class="step" id="octDn" aria-label="鍵盤を1オクターブ下げる">−</button><span class="val" id="octV">C4</span><button class="step" id="octUp" aria-label="鍵盤を1オクターブ上げる">＋</button></div>
   </div>
   <div>
     <div class="row"><label for="mode">ピッチ補正</label><select id="mode"><option value="none">補正しない</option><option value="static" selected>平均律に合わせる</option><option value="flat">平均律に合わせ、揺れも平らにする</option></select></div>
@@ -85,8 +105,10 @@ body.drop::after{content:"ここに放すと読み込みます";position:fixed;i
     <div class="row"><label for="rev">逆再生</label><input id="rev" type="checkbox"></div>
   </div>
 </section>
+<div class="kbbar"><span class="lab">オクターブ</span><button class="step" id="octDn" aria-label="鍵盤を1オクターブ下げる">−</button><span class="val" id="octV">C4</span><button class="step" id="octUp" aria-label="鍵盤を1オクターブ上げる">＋</button></div>
 <div id="kb" aria-label="鍵盤"></div>
-<p class="hint">文字キー：A〜の段が白鍵、上の段が黒鍵。Z / X でオクターブ移動。橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。</p>
+<p class="hint keys">文字キー：A〜の段が白鍵、上の段が黒鍵。Z / X でオクターブ移動、R で録音。</p>
+<p class="hint">橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。</p>
 <p class="hint">録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。</p>
 </main>
 <script>
@@ -96,9 +118,13 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,sustain:false};
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+// iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
+function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
 let ctx,master;
 function audio(){
   if(!ctx){
+    session('playback');
     ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
     master=ctx.createGain();const lim=ctx.createDynamicsCompressor();
     lim.threshold.value=-6;lim.ratio.value=12;lim.attack.value=.002;lim.release.value=.12;
@@ -302,12 +328,12 @@ async function startRec(){
   const my=rec={chunks:[],len:0,noise:0,hit:false,quiet:0,wait:true};
   allOff(true);$('rec').textContent='マイクを準備中…';
   try{
-    const c=audio();
+    const c=audio();session('play-and-record');
     my.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     if(rec!==my){my.stream.getTracks().forEach(t=>t.stop());return;}
     my.src=c.createMediaStreamSource(my.stream);
     await tap(my,c);
-    my.wait=false;$('rec').className='on';$('rec').textContent='録音を止める（R）';
+    my.wait=false;$('rec').className='on';$('rec').textContent='録音を止める';
     say('録音中。音を出してください。鳴り終わると自動で止まります。');
   }catch(e){
     my.stream?.getTracks().forEach(t=>t.stop());resetRec();
@@ -342,7 +368,7 @@ function chunk(r,x){
   if(r.len>sr*10)return stopRec(true);
   if(!r.raf)r.raf=requestAnimationFrame(()=>{r.raf=0;if(rec===r)drawLive(r);});
 }
-function resetRec(){rec=null;$('rec').className='';$('rec').textContent='録音する（R）';}
+function resetRec(){rec=null;setTimeout(()=>{if(!rec)session('playback');},0);$('rec').className='';$('rec').textContent='録音する';}
 function stopRec(auto){
   const r=rec;if(!r)return;resetRec();
   r.stream?.getTracks().forEach(t=>t.stop());r.src?.disconnect();r.node?.disconnect();
@@ -437,14 +463,16 @@ function midiIn([s,a,b]){
 }
 
 /* ---------- 画面鍵盤 ---------- */
+let kbN=0;
+function span(){const w=$('kb').clientWidth;return w>=860?[22,37,S.base-12]:w>=540?[15,25,S.base]:[8,13,S.base];}
 function buildKb(){
-  const kb=$('kb'),lo=S.base-12,N=37;kb.textContent='';$('octV').textContent=nn(S.base);
-  const black=m=>[1,3,6,8,10].includes(((m%12)+12)%12);let w=0;const W=100/22;
+  const kb=$('kb'),[w0,N,lo]=span();kbN=N;kb.textContent='';$('octV').textContent=nn(S.base);
+  const black=m=>[1,3,6,8,10].includes(((m%12)+12)%12);let w=0;const W=100/w0;
   for(let m=lo;m<lo+N;m++){
     const k=document.createElement('div'),b=black(m),i=m-S.base;
     k.className='k '+(b?'b':'w')+(m===S.root&&S.raw?' root':'');k.dataset.n=m;
     k.style.left=(b?w*W-W*.3:w*W)+'%';k.style.width=(b?W*.6:W)+'%';if(!b)w++;
-    if(i>=0&&i<CAPS.length)k.append(CAPS[i]);
+    if(i>=0&&i<CAPS.length){const c=document.createElement('span');c.className='keys';c.textContent=CAPS[i];k.append(c);}
     if(!b){const s=document.createElement('small');s.textContent=m%12===0?nn(m):'\u00a0';k.append(s);}
     kb.append(k);
   }
@@ -478,7 +506,10 @@ function drawLive(r){
   for(let i=0;i<w;i++){const c=r.chunks[n-1-Math.floor((w-i)*2048/r.chunks[0].length/4)];if(!c)continue;let m=0;for(const v of c)m=Math.max(m,Math.abs(v));const y=Math.max(1,Math.sqrt(m)*h*.9);g2.fillRect(i,(h-y)/2,1,y);}
 }
 let drag=null;
-cv.onpointerdown=e=>{if(!S.raw||rec)return;cv.setPointerCapture(e.pointerId);const p=e.offsetX/cv.clientWidth*S.raw.length;drag=Math.abs(p-S.start)<Math.abs(p-S.end)?'start':'end';move(e);};
+cv.onpointerdown=e=>{if(!S.raw||rec)return;const p=e.offsetX/cv.clientWidth*S.raw.length;
+  // 指では端の線の近くだけ反応させ、画面スクロールの邪魔をしない
+  if(e.pointerType==='touch'&&Math.min(Math.abs(p-S.start),Math.abs(p-S.end))/S.raw.length*cv.clientWidth>36)return;
+  cv.setPointerCapture(e.pointerId);drag=Math.abs(p-S.start)<Math.abs(p-S.end)?'start':'end';move(e);};
 cv.onpointermove=e=>{if(drag)move(e);};
 cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;reread();}};
 function move(e){
@@ -528,7 +559,8 @@ $('rev').onchange=()=>rebuild();
 function setVol(){if(master)master.gain.value=(+$('vol').value/100)**2;}
 function outs(){$('fineO').textContent=$('fine').value+' ct';$('attO').textContent=$('att').value+' ms';$('relO').textContent=$('rel').value+' ms';$('volO').textContent=$('vol').value+' %';}
 for(const i of['fine','att','rel','vol'])$(i).oninput=()=>{outs();if(i==='fine'&&ctx)tune();if(i==='vol')setVol();};
-addEventListener('resize',draw);
+addEventListener('resize',()=>{draw();if(span()[1]!==kbN){allOff(true);ptr.clear();buildKb();}});
+if(TOUCH){if(!navigator.requestMIDIAccess)$('midi').hidden=true;}
 outs();buildKb();
 </script>
 </body>
