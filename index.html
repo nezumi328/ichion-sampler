@@ -96,10 +96,12 @@ button:disabled{opacity:.45;cursor:default}
 body.drop::after{content:attr(data-drop);position:fixed;inset:12px;border:3px dashed #2f7f62;border-radius:12px;background:#e6e9e3e8;display:grid;place-items:center;font-size:24px;font-weight:700;z-index:9}
 button,select,input{touch-action:manipulation}
 #kb,#wave,button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.kbbar{display:flex;align-items:center;gap:8px}
-.kbbar kbd{margin-left:8px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#fbfbf8;font-family:inherit;font-size:12px;font-weight:600;line-height:1.3;color:var(--sub)}
+.kbbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px}.bar{display:flex;align-items:center;gap:8px}
+#br{width:110px;accent-color:#2f7f62}#brO{font-size:13px;min-width:58px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kbbar kbd{margin-left:8px}
+.kbbar kbd,.bender kbd{padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#fbfbf8;font-family:inherit;font-size:12px;font-weight:600;line-height:1.3;color:var(--sub)}
 .kbbar .lab{font-size:14px;color:var(--sub);margin-right:4px}
-@media(min-width:901px){.kbbar{margin-top:-52px;width:max-content;position:relative}}
+@media(min-width:1080px){.kbbar{margin-top:-80px;width:max-content;position:relative;flex-direction:column-reverse;align-items:stretch;flex-wrap:nowrap}#br{flex:1}}
 @media(pointer:coarse){button:not(.q),select{min-height:44px;font-size:16px}.two label{min-height:44px;font-size:14px}.q{width:24px;height:24px;font-size:14px}.step{min-width:48px}.row{min-height:48px}.row input[type=range]{height:44px}.row input[type=checkbox]{width:24px;height:24px}.keys{display:none}}
 @media(max-width:900px){
   main{display:flex;flex-direction:column;padding:12px max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -109,8 +111,8 @@ button,select,input{touch-action:manipulation}
 }
 @media(max-width:560px){
   .controls{grid-template-columns:minmax(0,1fr);gap:4px}.src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.src button{padding:7px 6px}#rec{grid-column:1/-1;min-height:52px}
-  .controls>div:not(#loopBox){display:contents}.modeRow{order:1;margin:6px 0}.modes svg{width:48px;height:27px}#loopBox{order:2}.controls .row:has(#att),.controls .row:has(#rel),.controls .row:has(#vol),.controls .row:has(#rev),.controls .row:has(#br){order:3}
-  .kbrow{gap:6px}.bender{width:34px}
+  .controls>div:not(#loopBox){display:contents}.modeRow{order:1;margin:6px 0}.modes svg{width:48px;height:27px}#loopBox{order:2}.controls .row:has(#att),.controls .row:has(#rel),.controls .row:has(#vol),.controls .row:has(#rev){order:3}
+  .kbbar{flex-direction:column-reverse;align-items:stretch;flex-wrap:nowrap}#br{flex:1;height:36px}.kbrow{gap:6px}.bender{width:34px}
   header>div:first-child{flex:1 1 0;min-width:0}.tag{font-size:12px}h1{font-size:20px}h1 span{font-size:12px;margin-left:0}
   #lang{order:1;margin-left:auto;padding:4px 10px}#midi{order:3}
   #tRec,#tPlay{flex:1 1 calc(50% - 40px)}#tOpen{flex:1 1 70%}#tSave{flex:1 1 100%}
@@ -161,12 +163,11 @@ button,select,input{touch-action:manipulation}
     <div class="row"><label for="rel" data-h="rel">リリース<small>余韻</small></label><input id="rel" type="range" min="10" max="3000" value="180"><output id="relO"></output></div>
     <div class="row"><label for="vol">音量</label><input id="vol" type="range" min="0" max="100" value="75"><output id="volO"></output></div>
     <div class="row"><label for="rev" data-h="rev">リバース<small>逆再生</small></label><input id="rev" type="checkbox"></div>
-    <div class="row"><label for="br" data-h="bend">ベンド幅<small>上下それぞれ</small></label><input id="br" type="range" min="1" max="24" value="2"><output id="brO"></output></div>
   </div>
 </section>
-<div class="kbbar"><span class="lab" data-h="oct">オクターブ</span><button class="step" id="octDn" aria-label="鍵盤を1オクターブ下げる" aria-keyshortcuts="Z">−<kbd class="keys">Z</kbd></button><span class="val" id="octV">C4</span><button class="step" id="octUp" aria-label="鍵盤を1オクターブ上げる" aria-keyshortcuts="X">＋<kbd class="keys">X</kbd></button></div>
+<div class="kbbar"><div class="bar"><label class="lab" for="br" data-h="bend">ベンド幅</label><input id="br" type="range" min="1" max="24" value="2"><output id="brO"></output></div><div class="bar"><span class="lab" data-h="oct">オクターブ</span><button class="step" id="octDn" aria-label="鍵盤を1オクターブ下げる" aria-keyshortcuts="Z">−<kbd class="keys">Z</kbd></button><span class="val" id="octV">C4</span><button class="step" id="octUp" aria-label="鍵盤を1オクターブ上げる" aria-keyshortcuts="X">＋<kbd class="keys">X</kbd></button></div></div>
 <div id="tip" popover role="dialog" aria-labelledby="tipT"><h2 id="tipT"></h2><p id="tipB"></p></div>
-<div class="kbrow"><div class="bender"><div id="wheel" class="wheel" role="slider" tabindex="0" aria-orientation="vertical" aria-label="ピッチベンドホイール"><i></i></div><span>ベンド</span></div><div class="bender"><div id="mwheel" class="wheel" role="slider" tabindex="0" aria-orientation="vertical" aria-label="モジュレーションホイール（ビブラートの深さ）" aria-valuemin="0" aria-valuemax="127"><i></i></div><span lang="en">MOD</span></div><div id="kb" aria-label="鍵盤"></div></div>
+<div class="kbrow"><div class="bender"><kbd class="keys">2</kbd><div id="wheel" class="wheel" role="slider" tabindex="0" aria-orientation="vertical" aria-label="ピッチベンドホイール"><i></i></div><kbd class="keys">1</kbd><span>ベンド</span></div><div class="bender"><kbd class="keys">8</kbd><div id="mwheel" class="wheel" role="slider" tabindex="0" aria-orientation="vertical" aria-label="モジュレーションホイール（ビブラートの深さ）" aria-valuemin="0" aria-valuemax="127"><i></i></div><kbd class="keys">3</kbd><span lang="en">MOD</span></div><div id="kb" aria-label="鍵盤"></div></div>
 <section class="perf" aria-label="演奏">
   <span class="lab" data-h="perf">演奏</span>
   <button id="tRec"></button><button id="tPlay" disabled></button>
@@ -189,7 +190,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-28n';
+const VERSION='2026-12-28o';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -290,7 +291,6 @@ const EN={
 "ベンド": "Bend",
 "モジュレーションホイール（ビブラートの深さ）": "Modulation wheel (vibrato depth)",
 "ベンド幅": "Bend range",
-"上下それぞれ": "up and down",
 "±{0} 半音": "±{0} st",
 "逆再生": "whole sound",
 "オクターブ": "Octave",
