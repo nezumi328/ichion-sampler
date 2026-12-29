@@ -399,7 +399,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-29j';
+const VERSION='2026-12-29k';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -631,7 +631,7 @@ const HELP_EN={
 "root": ["Root key", "The key your recording is assigned to. The further a key is from the root, the more the pitch is changed from the original sound. An orange dot marks it on the keyboard."],
 "mode": ["Pitch correction", "Moves your sound to the nearest note of equal temperament, the tuning commonly used on pianos, which divides the octave into 12 equal semitones."],
 "det": ["Detected pitch", "The pitch is found automatically, but some sounds are read an octave too high or too low, depending on the strength of their harmonics. The formant setting relies on this pitch, so an error also makes the timbre unnatural. Use these buttons to correct it."],
-"flat": ["Flatten pitch", "Reduces pitch movement within the sound, such as vibrato, drift, or a scoop at the start. At 100% the pitch becomes almost straight. Lower values keep some of the natural movement."],
+"flat": ["Flatten pitch", "Reduces pitch movement within the sound, such as vibrato, drift, or a scoop at the start. At 100% the pitch becomes almost straight. The rhythm stays the same. Lower values keep some of the natural movement."],
 "nz": ["Split noise", "Separates the sound into harmonics, which carry the pitch, and everything else: breath, room sound and hiss. Move the slider right to turn the noise down. Consonants and the scrape or pluck of a string also count as noise, so high values soften them. “Noise only” plays just the part that was split off."],
 "fmt": ["Formant", "Parts of a sound that are strengthened by the resonance of a throat and mouth, or of an instrument’s body. They make “ah” differ from “ee” and give each voice its character. “Stays the same” keeps the timbre close to the original on every key. “Follows the pitch” moves it too, so high keys sound like a tiny creature."],
 "a4": ["Reference pitch (A4)", "The pitch of A4, which everything else is tuned to. Hertz (Hz) counts vibrations per second. The international standard is 440 Hz, but ensembles often use others, such as 442 Hz."],
@@ -753,7 +753,8 @@ function contourPts(x,lim=2.5){
   let pts=S.contour.filter(f=>f.hz&&f.clarity>.75).map(f=>({t:f.t-off,m:fold(midiOf(f.hz),c)})).filter(p=>Math.abs(p.m-c)<lim&&p.t>=0&&p.t*S.sr<=x.length);
   return pts.map((p,i)=>({t:p.t*S.sr,m:[pts[i-1]||p,p,pts[i+1]||p].map(q=>q.m).sort((a,b)=>a-b)[1]}));
 }
-// 音程の揺れを amt（0〜1）だけ減らす。一度そろえた音を測り直し、残った揺れも打ち消す
+// 音程の揺れを amt（0〜1）だけ減らす。一度そろえた音を測り直し、残った揺れも打ち消す。
+// 読む速さを変えて高さをそろえるので、そのままではリズムが伸び縮みする。最後に、高さを変えずに元の時間へ並べ直す
 function flatten(x,amt){
   const c=S.pitch.midi,pts=contourPts(x,5);if(!pts.length)return{d:x,map:null,pts};
   const warp=k=>{
@@ -779,8 +780,9 @@ function flatten(x,amt){
       q.m+=.8*(!h||at<=l.t?l.e:l.e+(h.e-l.e)*(at-l.t)/(h.t-l.t));
     }
   }
-  const w=warp(amt);let z=0;
-  return{d:w.d,map:w.map,pts:pts.map(q=>{while(z<w.map.length-1&&w.map[z+1]<=q.t)z++;return{t:z*16,m:c+(1-amt)*(q.m-c)};})};
+  const w=warp(amt),M=w.map;let z=0;
+  const was=t=>{while(z<M.length-2&&M[z+1]<=t)z++;return M.length<2?t:(z+(t-M[z])/(M[z+1]-M[z]))*16;};
+  return{d:stretch(w.d,was,x.length,.12),map:null,pts:pts.map(q=>({t:q.t,m:c+(1-amt)*(q.m-c)}))};
 }
 /* ---------- ノイズの分離 ---------- */
 function fft(re,im){
@@ -833,16 +835,18 @@ function harmonicPart(d,pts){
   return out;
 }
 const solo=()=>$('solo').getAttribute('aria-pressed')==='true';
-/* 高さを変えずに速さだけを変える（WSOLA）：短い断片を、直前の音の続きに一番よく似た位置から取り出してつなぐ */
-function stretch(x,v){
+/* 高さを変えずに速さだけを変える（WSOLA）：短い断片を、直前の音の続きに一番よく似た位置から取り出してつなぐ。
+   from(t)は、仕上がりのt番目が元のどこにあたるか。断片の真ん中（音量が一番大きい所）で時間を合わせる。
+   pullが大きいほど、似ている度合いより時間の正確さを優先する */
+function stretch(x,from,n,pull=.03){
   const sr=S.sr,per=S.pitch?sr/S.pitch.hz:sr*.008,H=Math.round(clamp(per*2,sr*.018,sr*.045)),R=Math.round(clamp(per*.6,sr*.006,sr*.02));
-  const L=x.length,n=Math.max(1,Math.round(L/v)),o=new Float32Array(n),at=i=>i>=0&&i<L?x[i]:0,inc=Math.max(1,Math.floor(H/160));
+  const L=x.length,o=new Float32Array(n),at=i=>i>=0&&i<L?x[i]:0,inc=Math.max(1,Math.floor(H/160));
   let p=-H;
   for(let k=0;k*H<n;k++){
-    const c=p+H,want=Math.round(k*H*v);let q=want,best=-9,rho=1;
+    const c=p+H,want=k?Math.round(from(Math.min(n,k*H+H))-H):0;let q=want,best=-9,rho=1;
     if(k){
       let cc=1e-9;for(let i=0;i<H;i+=inc)cc+=at(c+i)**2;
-      const near=z=>{let ab=0,bb=1e-9;for(let i=0;i<H;i+=inc){const b=at(z+i);ab+=at(c+i)*b;bb+=b*b;}const r=ab/Math.sqrt(cc*bb),e=r-.03*Math.abs(z-want)/R;if(e>best){best=e;q=z;rho=r;}};
+      const near=z=>{let ab=0,bb=1e-9;for(let i=0;i<H;i+=inc){const b=at(z+i);ab+=at(c+i)*b;bb+=b*b;}const r=ab/Math.sqrt(cc*bb),e=r-pull*Math.abs(z-want)/R;if(e>best){best=e;q=z;rho=r;}};
       for(let d=0;d<=R;d+=4){near(want-d);if(d)near(want+d);}
       const m=q;for(let d=1;d<4;d++){near(m-d);near(m+d);}
       rho=clamp(rho,0,1);
@@ -867,7 +871,7 @@ function prepare(){
     const h=work.harm;if(h)for(let i=0;i<d.length;i++)d[i]=solo()?d[i]-h[i]:h[i]+(d[i]-h[i])*(1-mix);
   }
   const v=+$('spd').value/100;if(v===1)return{d,map:work.map,pts:work.pts.map(q=>({...q}))};
-  const k2=[k1,mix,solo(),v].join();if(work.k2!==k2||work.sraw!==S.raw)Object.assign(work,{k2,sraw:S.raw,slow:stretch(d,v)});
+  const k2=[k1,mix,solo(),v].join();if(work.k2!==k2||work.sraw!==S.raw)Object.assign(work,{k2,sraw:S.raw,slow:stretch(d,t=>t*v,Math.max(1,Math.round(d.length/v)))});
   // 加工後の16サンプルごとに、元の波形のどこにあたるかを記録する（平坦化の対応表があれば重ねる）
   const m0=work.map,n0=d.length,map=Array.from({length:Math.floor(work.slow.length/16)+1},(_,i)=>{const p=Math.min(i*16*v,n0-1);if(!m0)return p;const k=p/16,a=Math.min(Math.floor(k),m0.length-1),b=Math.min(a+1,m0.length-1);return m0[a]+(m0[b]-m0[a])*(k-a);});
   return{d:work.slow.slice(),map,pts:work.pts.map(q=>({t:q.t/v,m:q.m}))};
@@ -2332,7 +2336,7 @@ perf:['演奏の録音','弾いた鍵盤、強さ、タイミングを記録し�
 score:['読み込めるファイル','MIDIファイル（.mid）と、MusicXML形式の楽譜（.musicxml、.mxl、.xml）を読み込み、いまの音で演奏します。MusicXMLは、MuseScoreなどの楽譜作成ソフトから書き出せる楽譜データです。PDFや、写真・画像の楽譜は読み込めません。'],
 root:['Root key（ルートキー）','録った音を割り当てる、基準の鍵盤です。ここから離れた鍵盤ほど、元の音から高さを大きく変えて鳴らします。鍵盤では橙の点で示します。'],
 det:['音程の判定','録った音の高さは自動で調べますが、倍音の強さによっては、1オクターブ上や下と判定することがあります。Formantの処理はこの高さをもとに行うので、判定がずれると音色も不自然になります。そのときは、このボタンで直してください。'],
-flat:['音程を平坦化','ビブラートや、だんだん下がる音程、出だしのしゃくりなど、音の途中の高さの揺れを減らします。100%でほぼまっすぐになり、小さくすると自然な揺れが残ります。'],
+flat:['音程を平坦化','ビブラートや、だんだん下がる音程、出だしのしゃくりなど、音の途中の高さの揺れを減らします。100%でほぼまっすぐになり、リズムは元のまま変わりません。小さくすると自然な揺れが残ります。'],
 nz:['ノイズ分離','音を、高さを感じさせる成分（倍音）と、それ以外の成分（息、部屋の音、「サー」という雑音など）に分けます。右へ動かすほどノイズが小さくなります。子音や、弦をはじく音・擦れる音もノイズに含まれるので、上げすぎるとやわらかくぼやけた音になります。「ノイズだけ」を押すと、分けたノイズだけを聞けます。'],
 mode:['Pitch correction（ピッチ補正）','録った音の高さを、平均律の一番近い音に合わせます。平均律は、1オクターブを12の等しい半音に分けた音の並びで、ピアノなどで広く使われています。'],
 fmt:['Formant（フォルマント）','のどや口、楽器の胴などの響きで強まる音の成分です。「あ」と「い」の違いや、その人らしい音色を作ります。「保持」は、高さを変えても元の音色に近いまま。「変化」は音色も一緒に動き、高い鍵盤ほど小さな生き物のような声になります。'],
