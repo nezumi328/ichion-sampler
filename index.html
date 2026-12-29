@@ -345,7 +345,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-29d';
+const VERSION='2026-12-29e';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -568,7 +568,7 @@ const HELP_EN={
 "res": ["Resonance (Res)", "Emphasizes frequencies near the cutoff. Raise it, then sweep the cutoff for classic synth sounds. It does very little while the cutoff is fully open."],
 "env": ["Envelope", "Moves the filter automatically each time you play a note. To the right, the sound starts bright and closes to the cutoff. To the left, it starts dark and opens up to the cutoff. Playing harder moves it further. When turning right, lower the cutoff first to hear the effect clearly."],
 "wob": ["Wobble", "In the lower range, the filter opens and closes over and over. Turn right to go faster. Above 20 Hz it turns into FM (frequency modulation) of the recording itself, for metallic, bell-like tones. The readout is the speed at the root key; in the FM range the speed follows the note you play. Hold Shift for fine steps."],
-"drv": ["Drive", "Distorts the sound to make it thicker and rougher. Above 50% the waveform is also folded over and over, until the original is barely recognizable. Quiet parts are raised a lot, so background noise in the recording becomes audible. You can soften the added highs with the cutoff."],
+"drv": ["Drive", "Distorts the sound like a distortion pedal or an amp. A little makes it thicker, a lot gives heavy distortion with long sustain. Quiet parts are raised a lot, so background noise in the recording becomes audible. Use the cutoff to adjust how bright the distortion is."],
 "rev": ["Reverse", "Plays the whole sound backward, so a sound that fades away becomes one that swells. The “Backward” loop is different: it only reverses the part between the blue lines."],
 "oct": ["Octave", "The distance between a note and the next one with the same name. Going up an octave doubles the number of vibrations per second. These buttons shift the keyboard one octave at a time."]};
 let LANG='ja';
@@ -1264,15 +1264,48 @@ function fmHz(n){
 }
 const fmDelay=n=>fmMix()*Math.min(.004,FM/(2*Math.PI*noteHz(n)));
 const envAmt=v=>knob('env')*60*(.4+.6*v),envTc=()=>Math.max(.16,knob('att')/2000);
-// 小さな音も持ち上がるので、基準の大きさ（0.3）の音で前後の音量がそろうように割り戻す
-function drive(){
-  const d=knob('drv');if(!d)return null;
-  const k=.6*300**(d/100),m=clamp((d-50)/50,0,1),h=5+35*m,f=x=>(1-.65*m)*Math.tanh(k*x)+.65*m*Math.sin(h*x); // 後半は、波形を何度も折り返す歪みを混ぜる
-  let a=0,b=0;for(let i=0;i<256;i++){const x=.3*Math.sin(Math.PI*(i+.5)/128);a+=x*x;b+=f(x)**2;}
-  const q=Math.sqrt(a/b);return x=>q*f(clamp(x,-1,1));
+/* ディストーション：低音を締める → 非対称に歪ませる → 直流を除く → 強くクリップさせる → 痛い高音を丸める（ペダルやアンプと同じ順） */
+// Web Audioのフィルターと同じ式の係数
+function coef(q,u,Q,hi){
+  if(hi?u<=0:u>=1){q[0]=1;q[1]=q[2]=q[3]=q[4]=0;return q;}
+  const w=Math.PI*u,m=Math.cos(w),a=Math.sin(w)/2/10**(Q/20),d=1+a,b=hi?1+m:1-m;q[0]=q[2]=b/2/d;q[1]=(hi?-b:b)/d;q[3]=-2*m/d;q[4]=(1-a)/d;return q;
 }
-let curveOf=null,curve=null;
-function shape(){const d=knob('drv');if(curveOf!==d){curveOf=d;const f=drive();curve=f&&Float32Array.from({length:4097},(_,i)=>f(i/2048-1));}return curve;}
+// 中高音（2.2kHz付近）の張り
+function bell(sr,db){const w=2*Math.PI*2200/sr,A=10**(db/40),a=Math.sin(w)/1.4,m=-2*Math.cos(w),d=1+a/A;return[(1+a*A)/d,m/d,(1-a*A)/d,m/d,(1-a/A)/d];}
+const HALF=(()=>{const h=Array.from({length:16},(_,i)=>{const m=2*i-15,x=Math.PI*m/2;return Math.sin(x)/x*(.42+.5*Math.cos(Math.PI*m/16)+.08*Math.cos(2*Math.PI*m/16));}),t=h.reduce((a,b)=>a+b);return h.map(v=>v/t);})();
+let amp0=null;
+function drive(sr){
+  const d=knob('drv')/100;if(amp0?.d===d&&amp0.sr===sr)return amp0;
+  const A={d,sr,on:d>0,hp:d?20+80*d:0,mid:d?20+30*d:0,pres:9*d,dc:d?18:0,lp:d?18000*.32**d:sr/2};
+  if(d){
+    const k=.8*45**d,g=2+8*d;let q=1;
+    A.f1=x=>x>=0?.5*Math.tanh(k*x):.33*Math.tanh(k*x/.66);
+    A.f2=x=>{const y=g*x;return q*y/(1+y**4)**.25;};
+    // 倍音を含む基準の音を通して、前後の音量がそろうように割り戻す
+    const run=ampCalc(A,sr);let a=0,b=0;
+    for(let i=0;i<6000;i++){let x=0;for(let n=1;n<9;n++)x+=.25*Math.sin(2*Math.PI*220*n*i/sr)/n;const y=run(x);if(i>2000){a+=x*x;b+=y*y;}}
+    q=Math.sqrt(a/b)*(1+.15*d);
+    A.c1=Float32Array.from({length:4097},(_,i)=>A.f1(i/2048-1));A.c2=Float32Array.from({length:4097},(_,i)=>A.f2(i/2048-1));
+  }
+  return amp0=A;
+}
+// 書き出し用の計算。2段目は、折り返し雑音を減らすために2倍の細かさで歪ませる
+function ampCalc(A,sr){
+  const F=[[A.hp,1],[A.mid,1],[A.dc,1],[A.lp,0]].map(([f,hi])=>({q:coef([],Math.min(1,f/(sr/2)),0,hi),a:0,b:0})),X=new Float32Array(16),P={q:bell(sr,A.pres),a:0,b:0},O=new Float32Array(16),E=new Float32Array(16);let c=0;
+  const bq=(F,x)=>{const q=F.q,y=q[0]*x+F.a;F.a=q[1]*x-q[3]*y+F.b;F.b=q[2]*x-q[4]*y;return y;},lim=x=>x<-1?-1:x>1?1:x;
+  return x=>{
+    x=bq(F[1],A.f1(lim(bq(F[0],x))));X[c&15]=x;let o=0;for(let i=0;i<16;i++)o+=HALF[i]*X[(c-i)&15];
+    O[c&15]=A.f2(lim(o));E[c&15]=A.f2(lim(X[(c-8)&15]));let y=E[(c-7)&15];for(let i=0;i<16;i++)y+=HALF[i]*O[(c-i)&15];c++;
+    return bq(P,bq(F[3],bq(F[2],y/2)));
+  };
+}
+// 音の通り道に入れる歪みの部品。Driveが0なら、すべて素通しになる
+function ampNodes(c,src){
+  const s1=c.createWaveShaper(),s2=c.createWaveShaper(),F=['highpass','highpass','highpass','lowpass'].map(t=>{const b=c.createBiquadFilter();b.type=t;b.Q.value=0;return b;});s2.oversample='2x';const P=c.createBiquadFilter();P.type='peaking';P.frequency.value=2200;P.Q.value=.7;
+  src.connect(F[0]).connect(s1).connect(F[1]).connect(s2).connect(F[2]).connect(F[3]).connect(P);
+  let now=null;const set=t=>{const A=drive(c.sampleRate);if(now===A)return;[A.hp,A.mid,A.dc,A.lp].forEach((f,i)=>now?F[i].frequency.setTargetAtTime(f,t,.01):F[i].frequency.value=f);if(now)P.gain.setTargetAtTime(A.pres,t,.01);else P.gain.value=A.pres;s1.curve=A.on?A.c1:null;s2.curve=A.on?A.c2:null;now=A;};set(0);
+  return{out:P,set};
+}
 function wobbler(c){
   const o=c.createOscillator(),k=c.createConstantSource(),g=c.createGain();o.frequency.value=wobHz()||1;k.offset.value=-1;g.gain.value=wobDepth();
   o.connect(g);k.connect(g);o.start();k.start();return{o,g};
@@ -1280,22 +1313,22 @@ function wobbler(c){
 function tone(c,src,out,t,vel,wob,n){
   // 音を遅らせる時間を細かく揺らすと、録った音そのものに周波数変調がかかる
   const dl=c.createDelay(.02),po=c.createOscillator(),pd=c.createGain(),x=fmDelay(n);dl.delayTime.value=pd.gain.value=x;po.frequency.value=fmHz(n);po.connect(pd).connect(dl.delayTime);po.start(t);
-  const w=c.createWaveShaper(),f=[c.createBiquadFilter(),c.createBiquadFilter()],e=envAmt(vel);w.curve=shape();
+  const w=ampNodes(c,dl),f=[c.createBiquadFilter(),c.createBiquadFilter()],e=envAmt(vel);
   f.forEach((b,i)=>{b.type='lowpass';b.frequency.value=cutHz(c.sampleRate);b.Q.value=i?resQ():RES0;if(e){b.detune.setValueAtTime(e,t);b.detune.setTargetAtTime(0,t,envTc());}wob.g.connect(b.detune);});
-  src.connect(dl).connect(w).connect(f[0]).connect(f[1]).connect(out);
+  src.connect(dl);w.out.connect(f[0]).connect(f[1]).connect(out);
   return{w,f,n,dl,po,pd,end(){po.stop();f.forEach(b=>{try{wob.g.disconnect(b.detune);}catch(e){}});}};
 }
 // 鳴っている音にも、つまみの動きをすぐ反映する
 function toneLive(){
   if(!ctx)return;const t=ctx.currentTime,h=wobHz(),W=ctx.wob;if(h)W.o.frequency.setTargetAtTime(h,t,.03);W.g.gain.setTargetAtTime(wobDepth(),t,.03);
-  for(const v of[...voices,...P.vs]){if(v.fx.w.curve!==shape())v.fx.w.curve=shape();const x=fmDelay(v.fx.n);v.fx.po.frequency.setTargetAtTime(fmHz(v.fx.n),t,.02);v.fx.pd.gain.setTargetAtTime(x,t,.03);v.fx.dl.delayTime.setTargetAtTime(x,t,.03);v.fx.f.forEach(b=>b.frequency.setTargetAtTime(cutHz(ctx.sampleRate),t,.012));v.fx.f[1].Q.setTargetAtTime(resQ(),t,.012);}
+  for(const v of[...voices,...P.vs]){v.fx.w.set(t);const x=fmDelay(v.fx.n);v.fx.po.frequency.setTargetAtTime(fmHz(v.fx.n),t,.02);v.fx.pd.gain.setTargetAtTime(x,t,.03);v.fx.dl.delayTime.setTargetAtTime(x,t,.03);v.fx.f.forEach(b=>b.frequency.setTargetAtTime(cutHz(ctx.sampleRate),t,.012));v.fx.f[1].Q.setTargetAtTime(resQ(),t,.012);}
 }
 // 書き出し用に、Web Audioと同じ式で計算する。32サンプルごとにフィルターの形を更新する
 function toneCalc(sr){
-  const dr=drive(),fc=cutHz(sr),h=wobHz(),dep=wobDepth(),en=knob('env');if(!dr&&fc>=sr/2&&!h&&!en)return null;
+  const A=drive(sr),dr=A.on,fc=cutHz(sr),h=wobHz(),dep=wobDepth(),en=knob('env');if(!dr&&fc>=sr/2&&!h&&!en)return null;
   const tc=envTc(),qs=[RES0,resQ()].map(q=>10**(q/20));
   return(vel,n,t0)=>{
-    const z=[0,0,0,0],k=[[1,0,0,0,0],[1,0,0,0,0]],e=envAmt(vel),D=fmDelay(n)*sr,W=2*Math.PI*fmHz(n)/sr,buf=D?new Float32Array(2048):null;let c=0;
+    const z=[0,0,0,0],k=[[1,0,0,0,0],[1,0,0,0,0]],e=envAmt(vel),D=fmDelay(n)*sr,W=2*Math.PI*fmHz(n)/sr,buf=D?new Float32Array(2048):null,amp=dr&&ampCalc(A,sr);let c=0;
     const set=()=>{
       const at=c/sr,u=Math.min(1,fc*2**((e*Math.exp(-at/tc)+dep*(Math.sin(2*Math.PI*h*(t0+at))-1))/1200)/(sr/2)),w=Math.PI*u,m=Math.cos(w);
       for(let i=0;i<2;i++){const q=k[i];if(u>=1){q[0]=1;q[1]=q[2]=q[3]=q[4]=0;continue;}const a=Math.sin(w)/2/qs[i],d=1+a;q[0]=q[2]=(1-m)/2/d;q[1]=(1-m)/d;q[3]=-2*m/d;q[4]=(1-a)/d;}
@@ -1303,7 +1336,7 @@ function toneCalc(sr){
     return x=>{
       if(c%32===0)set();
       if(buf){buf[c&2047]=x;const p=D*(1+Math.sin(W*c)),i=Math.floor(p),f=p-i,A=buf[(c-i)&2047],B=buf[(c-i-1)&2047];x=A+(B-A)*f;}
-      c++;if(dr)x=dr(x);for(let i=0;i<2;i++){const q=k[i],y=q[0]*x+z[i*2];z[i*2]=q[1]*x-q[3]*y+z[i*2+1];z[i*2+1]=q[2]*x-q[4]*y;x=y;}return x;
+      c++;if(amp)x=amp(x);for(let i=0;i<2;i++){const q=k[i],y=q[0]*x+z[i*2];z[i*2]=q[1]*x-q[3]*y+z[i*2+1];z[i*2+1]=q[2]*x-q[4]*y;x=y;}return x;
     };
   };
 }
@@ -2113,7 +2146,7 @@ cut:['Cutoff / Freq（カットオフ）','この高さより上の成分を削�
 res:['Resonance（レゾナンス）','Cutoffの近くの成分を強調します。上げてからCutoffを回すと、「ミョーン」「ピューン」といったシンセらしい音になります。Cutoffが全開のときは、ほとんど変わりません。'],
 env:['Envelope（エンベロープ）','弾くたびに、フィルターが自動で動きます。右に回すと、明るく始まってCutoffの位置まで閉じます。左に回すと、暗く始まってCutoffの位置まで開きます。強く弾くほど大きく動きます。右に回すときは、Cutoffを下げておくと効果がよく分かります。'],
 wob:['Wobble（ウォブル）','左のほうでは、フィルターが周期的に開いたり閉じたりして音がうねります。右に回すほど速くなり、20Hzを超えると、録った音そのものを高速で揺らすFM（周波数変調）に変わって、金属や鐘のような響きになります。表示はRoot keyでの速さで、FMの速さは弾く高さに合わせて変わります。Shiftを押しながら回すと、細かく選べます。'],
-drv:['Drive（ドライブ）','音を歪ませて、太く荒い音にします。50%を超えると波形を何度も折り返す歪みが加わり、原形がなくなるほど激しくなります。小さな音も大きく持ち上がるので、録音に入った雑音も目立ちます。増えた高い成分は、Cutoffで丸められます。'],
+drv:['Drive（ドライブ）','ディストーションペダルやアンプのように、音を歪ませます。少し上げると太く、大きく上げると激しく歪んで、音が長く伸びます。小さな音も大きく持ち上がるので、録音に入った雑音も目立ちます。歪んだ音の明るさは、Cutoffで調整できます。'],
 rev:['Reverse（リバース）','録った音全体を、終わりから逆向きに再生します。減衰する音は、だんだん大きくなる音に変わります。ループの「逆向き」は、青い線の間だけを逆にする機能です。'],
 oct:['Octave（オクターブ）','同じ音名で、隣り合う高さどうしの隔たりです。1オクターブ上がると、振動する回数は2倍になります。ここでは、弾ける鍵盤の範囲を1オクターブずつ動かします。']};
 const tip=$('tip');let tipBy=null,wasOpen=false;
