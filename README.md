@@ -15,6 +15,9 @@ Record any sound with your microphone, or load an audio file, and play it on a k
 - Playback speed from 25% to 200% without changing the pitch
 - Resonant low-pass filter with envelope, a wobble that reaches audio-rate FM, and heavy drive
 - Hold and one-shot playback, plus reverse
+- Glide (portamento) between notes
+- Microphone selection with an input level meter
+- The last five recorded or opened sounds are kept automatically in the browser, with one-tap return to the previous sound
 - WAV export with root key and loop points
 - Save sounds with their settings in the browser, or as a WAV file that restores them when opened
 - Record a performance, or open a MIDI or MusicXML file, play it with the current sound and export it as a WAV file
