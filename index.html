@@ -238,6 +238,8 @@ html[lang=en] .pair .row:last-child{flex-basis:148px}html[lang=en] .controls>div
 #libMsg.err,#libList .del{color:#ffab98}#tip{background:#f3eedf;color:#1d1c19;border-color:#0b0c0d;box-shadow:0 8px 26px #000b}
 body.drop::after{background:#121314e8;border-color:var(--mark)}
 .hint{padding:0 12px}#lib .hint{padding:0}
+#redo{width:min(420px,calc(100vw - 24px));padding:18px 20px;border:1px solid #000;border-radius:10px;background:linear-gradient(#4a4f54,#34383c);color:var(--ink)}#redo::backdrop{background:#0009}
+#redo h2{font-size:18px;margin:0}#redo p{margin:10px 0 18px;line-height:1.7}#redo div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
 @media(pointer:coarse){.kn .knob{width:54px;height:54px}.bar .knob{width:46px;height:46px}.kn .knob::after{transform:rotate(calc(var(--d,0)*270deg - 135deg)) translateY(-28.5px)}.bar .knob::after{transform:rotate(calc(var(--d,0)*270deg - 135deg)) translateY(-24.5px)}.knob input[type=range]{height:100%}.kn .q{width:22px;height:22px;top:-3px;left:calc(50% + 22px)}#rev{width:54px;height:30px}#rev::after{left:18px;top:12px}.two label{font-size:12.5px}#solo{font-size:12px}}
 @media(max-width:900px){
   main{padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
@@ -281,6 +283,10 @@ body.drop::after{background:#121314e8;border-color:var(--mark)}
   <ul id="libList"></ul>
   <button id="libFile">ファイルから読み込む</button>
   <p class="hint">録った音と設定を、このブラウザの中に保存します（音量は含みません）。別の端末やブラウザからは見えません。サイトのデータを消したり、Safariで1週間ほど使わなかったりすると消えることがあるので、大切な音はファイルにも書き出してください。</p>
+</dialog>
+<dialog id="redo" aria-labelledby="redoT" aria-describedby="redoB">
+  <h2 id="redoT">録音し直しますか？</h2><p id="redoB"></p>
+  <div><button id="redoNo" autofocus>やめる</button><button id="redoYes">録音し直す</button></div>
 </dialog>
 <section class="controls unit">
   <div>
@@ -347,7 +353,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-29f';
+const VERSION='2026-12-29g';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -516,6 +522,10 @@ const EN={
 "録音を止める": "Stop recording",
 "録音する": "Record",
 "録音し直す": "Record again",
+"録音し直しますか？": "Record again?",
+"やめる": "Cancel",
+"いまの録音は消えて、元に戻せません。残したいときは、先に「音の保存・呼び出し」で保存してください。": "The current recording will be lost and cannot be recovered. To keep it, save it under “Saved sounds” first.",
+"いまの録音は「{0}」として保存済みです。録音し直しても、保存した音は残ります。": "The current recording is saved as “{0}”. The saved sound will be kept.",
 "MIDI非対応（Chromeなら使えます）": "No MIDI here (works in Chrome)",
 "録音中。音を出してください。鳴り終わると自動で止まります。": "Recording. Make a sound; it stops by itself when the sound ends.",
 "マイクの使用が許可されていません。ブラウザとmacOSのマイク設定を確認してください。": "Microphone access is blocked. Check the microphone settings of your browser and device.",
@@ -1088,7 +1098,14 @@ function load(x,sr,label,fromRec=false){
 }
 
 /* ---------- 録音 ---------- */
-let rec=null;
+let rec=null,redoT0=0;
+// 録音があるときは、誤って消さないように確かめてから録り直す
+function askRec(){
+  if(rec||!S.raw||!S.fromRec)return startRec();
+  const kept=S.name&&shelf.some(m=>m.name===S.name);
+  $('redoB').textContent=kept?tr('いまの録音は「{0}」として保存済みです。録音し直しても、保存した音は残ります。',S.name):tr('いまの録音は消えて、元に戻せません。残したいときは、先に「音の保存・呼び出し」で保存してください。');
+  redoT0=performance.now();$('redo').showModal();
+}
 async function startRec(){
   if(rec)return stopRec();
   if(!navigator.mediaDevices?.getUserMedia)return say('この環境では録音できません。Chromeで開いてください。',true);
@@ -1202,7 +1219,7 @@ function recInfo(){const m=S.mic;$('recInfo').textContent=m?'　'+tr('録音：{
 
 /* ---------- ファイル ---------- */
 async function openFile(f){
-  if(!f)return;$('lib').close();
+  if(!f)return;$('lib').close();$('redo').close();
   say(()=>tr('「{0}」を読み込んでいます…',f.name));
   try{
     const u=await f.arrayBuffer(),k=unpack(u);if(k){audio();return void restore(k.x,k.sr,k.set,k.name);}
@@ -1427,7 +1444,7 @@ readLayout();addEventListener('focus',readLayout);
 const down=new Map(),bends=new Set();
 const bendKey=()=>(bends.has('2')?S.br:0)-(bends.has('1')?S.br:0);
 addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='SELECT'||$('lib').open)return;
+  if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='SELECT'||$('lib').open||$('redo').open)return;
   const i=CODES.indexOf(e.code);
   if(i>=0){e.preventDefault();if(!e.shiftKey)setCap(i,e.key);if(e.repeat||down.has(e.code))return;const n=S.base+i;down.set(e.code,n);on(n,S.vel/127);return;}
   if(e.code==='Space'&&(P.rec||P.take)&&!e.target.matches('input[type=checkbox],input[type=radio],.q')){e.preventDefault();if(!e.repeat)P.rec?trecStop():P.on?pstop():pplay();return;}
@@ -1436,7 +1453,7 @@ addEventListener('keydown',e=>{
   if(dg==='1'||dg==='2'){bends.add(dg);bend(bendKey(),.025);return;}
   if(dg){modulate((dg-3)/5);return;}
   if(e.code==='KeyC'||e.code==='KeyV'){S.vel=clamp(S.vel+(e.code==='KeyC'?-10:10),10,127);if(e.code==='KeyC'&&S.vel===117)S.vel=120;typing();return;}
-  if(e.code==='KeyZ')oct(-12);else if(e.code==='KeyX')oct(12);else if(e.code==='KeyR'&&e.shiftKey)startRec(); // Rだけだと、弾いている間に誤って押しやすい
+  if(e.code==='KeyZ')oct(-12);else if(e.code==='KeyX')oct(12);else if(e.code==='KeyR'&&e.shiftKey)askRec(); // Rだけだと、弾いている間に誤って押しやすい
 });
 addEventListener('keyup',e=>{
   const dg=/^Digit([12])$/.exec(e.code)?.[1];if(dg&&bends.delete(dg)){bend(bendKey(),.025);return;}
@@ -2074,7 +2091,8 @@ async function libDel(m){
 }
 
 /* ---------- 操作 ---------- */
-$('rec').onclick=()=>startRec();
+$('rec').onclick=askRec;$('redoNo').onclick=()=>$('redo').close();$('redoYes').onclick=()=>{if(performance.now()-redoT0<500)return; // 続けて2回押したとき、重なったボタンで進まないように
+  $('redo').close();startRec();};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
 $('demo').onclick=()=>{if(rec)stopRec();const c=audio();load(demo(c.sampleRate),c.sampleRate,()=>tr('見本の音を用意しました'));};
