@@ -190,6 +190,8 @@ select{background:var(--screen);color:var(--lcd);box-shadow:inset 0 2px 5px #000
 .knob i{position:absolute;inset:6px;border-radius:50%;pointer-events:none;transform:rotate(calc(var(--v,0)*270deg - 135deg));box-shadow:0 3px 5px #000b}
 .knob i::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#565c61 0 46%,#2a2d30 50%,#3a3f43 66%,#17191a);transform:rotate(calc(135deg - var(--v,0)*270deg))}
 .knob i::after{content:"";position:absolute;left:50%;top:1px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 2px #000}
+.knob::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:5px;margin:-2.5px -1px;border-radius:1px;background:#fff;pointer-events:none;transform:rotate(calc(var(--d,0)*270deg - 135deg)) translateY(-24.5px)}
+.bar .knob::after{transform:rotate(calc(var(--d,0)*270deg - 135deg)) translateY(-19.5px)}
 .knob input[type=range]{position:absolute;inset:0;width:100%;height:100%;min-width:0;margin:0;opacity:0;pointer-events:none}
 .knob:has(:focus-visible){outline:2px solid #ffb03b;outline-offset:1px}.knob:has(:disabled){opacity:.4;cursor:default}
 .bar .knob{width:36px;height:36px}.bar .knob i::after{height:9px}
@@ -233,7 +235,7 @@ html[lang=en] .pair .row:last-child{flex-basis:148px}html[lang=en] .controls>div
 #libMsg.err,#libList .del{color:#ffab98}#tip{background:#f3eedf;color:#1d1c19;border-color:#0b0c0d;box-shadow:0 8px 26px #000b}
 body.drop::after{background:#121314e8;border-color:var(--mark)}
 .hint{padding:0 12px}#lib .hint{padding:0}
-@media(pointer:coarse){.kn .knob{width:54px;height:54px}.bar .knob{width:46px;height:46px}.knob input[type=range]{height:100%}.kn .q{width:22px;height:22px}#rev{width:54px;height:30px}#rev::after{left:18px;top:12px}.two label{font-size:12.5px}#solo{font-size:12px}}
+@media(pointer:coarse){.kn .knob{width:54px;height:54px}.bar .knob{width:46px;height:46px}.kn .knob::after{transform:rotate(calc(var(--d,0)*270deg - 135deg)) translateY(-28.5px)}.bar .knob::after{transform:rotate(calc(var(--d,0)*270deg - 135deg)) translateY(-24.5px)}.knob input[type=range]{height:100%}.kn .q{width:22px;height:22px;top:-3px;left:calc(50% + 22px)}#rev{width:54px;height:30px}#rev::after{left:18px;top:12px}.two label{font-size:12.5px}#solo{font-size:12px}}
 @media(max-width:900px){
   main{padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
   .unit{padding:10px 12px}.unit::before,.unit::after{display:none}.controls.unit{margin-top:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -320,7 +322,7 @@ body.drop::after{background:#121314e8;border-color:var(--mark)}
 </section>
 <p class="hint keys" id="typing"></p>
 <p class="hint keys">文字キー（GarageBandのミュージックタイピングと同じ配列）：A〜の段が白鍵、上の段が黒鍵。Z / X オクターブ、C / V 音の強さ、1 / 2 ピッチベンド（押している間）、3〜8 ビブラート（3で切）、スペース 演奏の再生 / 停止。音の録音は Shift + R。</p>
-<p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。つまみは上下にドラッグして回します。Shiftを押しながらだと細かく動き、ダブルクリックで最初の値に戻ります。</p>
+<p class="hint">波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。つまみは上下にドラッグして回します。Shiftを押しながらだと細かく動きます。ダブルクリック（スマホではダブルタップ）か、OptionまたはCommandキー（WindowsではAltまたはCtrl）を押しながらのクリックで、白い印の位置（最初の値）に戻ります。</p>
 <p class="hint">橙の点がルートキー、中央のドは C4 です（Logicの表示では C3）。</p>
 <p class="hint">録音した音や読み込んだファイルは、このブラウザの中だけで処理され、外部には送信されません。</p>
 <p class="hint"><span id="ver"></span><span id="recInfo"></span></p>
@@ -332,7 +334,7 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const S={raw:null,sr:48000,start:0,end:0,contour:[],pitch:null,root:60,manual:false,base:60,buf:null,data:null,loop:null,tune:1,bend:0,br:2,sustain:false,octFix:0,id:0,vel:100,mod:0,gen:0};
-const VERSION='2026-12-29a';
+const VERSION='2026-12-29b';
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 // iPhoneの消音モードでも鳴るようにする（対応ブラウザのみ）
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
@@ -450,6 +452,7 @@ const EN={
 "余韻": "fade-out time",
 "音量": "Volume",
 "リバース": "Reverse",
+"ダブルクリックか、Option（Alt）＋クリックで最初の値に戻る": "Double-click or Option (Alt)-click to reset",
 "再生速度": "Speed",
 "高さは変えない": "keeps the pitch",
 "音量をそろえる": "Even loudness",
@@ -466,7 +469,7 @@ const EN={
 "鍵盤": "Keyboard",
 "文字キー（GarageBandのミュージックタイピングと同じ配列）：A〜の段が白鍵、上の段が黒鍵。Z / X オクターブ、C / V 音の強さ、1 / 2 ピッチベンド（押している間）、3〜8 ビブラート（3で切）、スペース 演奏の再生 / 停止。音の録音は Shift + R。": "Computer keys (same layout as Musical Typing in GarageBand): the A row plays white keys and the row above plays black keys. Z / X octave, C / V velocity, 1 / 2 pitch bend (while held), 3–8 vibrato (3 turns it off), Space plays / stops the performance. Shift + R records a sound.",
 "音の強さ {0}　ビブラート {1}": "Velocity {0}   Vibrato {1}",
-"波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。つまみは上下にドラッグして回します。Shiftを押しながらだと細かく動き、ダブルクリックで最初の値に戻ります。": "On the waveform, orange lines mark the part to use and blue lines mark the loop. S is the start and E is the end. Drag them to adjust. Zoom in to place them precisely in a long sound. Drag a knob up or down to turn it; hold Shift for fine steps, double-click to reset.",
+"波形の橙の線は使う範囲、青い線はループ範囲です。Sが始まり、Eが終わりです。線はドラッグで動かせます。長い音は、波形を拡大すると細かく合わせられます。つまみは上下にドラッグして回します。Shiftを押しながらだと細かく動きます。ダブルクリック（スマホではダブルタップ）か、OptionまたはCommandキー（WindowsではAltまたはCtrl）を押しながらのクリックで、白い印の位置（最初の値）に戻ります。": "On the waveform, orange lines mark the part to use and blue lines mark the loop. S is the start and E is the end. Drag them to adjust. Zoom in to place them precisely in a long sound. Drag a knob up or down to turn it; hold Shift for fine steps. To return to the default, marked in white, double-click (double-tap on a phone) or click while holding Option or Command (Alt or Ctrl on Windows).",
 "波形を縮小": "Zoom out",
 "波形を拡大": "Zoom in",
 "始点のまわりを拡大": "Zoom to start",
@@ -1278,7 +1281,8 @@ $('br').oninput=()=>{const r=S.br;S.br=+$('br').value;outs();if(S.bend)bend(S.be
 /* モジュレーションホイール：ビブラートの深さ。離してもその位置に残る */
 const mw=$('mwheel');let mgrab=null;
 function mwheel(){mw.style.setProperty('--y',((1-2*S.mod)*(mw.clientHeight/2-9)).toFixed(1)+'px');mw.setAttribute('aria-valuenow',Math.round(S.mod*127));}
-mw.onpointerdown=e=>{if(mgrab)return;e.preventDefault();mw.setPointerCapture(e.pointerId);mgrab={id:e.pointerId,y:e.clientY,m:S.mod};};
+mw.oncontextmenu=e=>{if(e.ctrlKey)e.preventDefault();};
+mw.onpointerdown=e=>{if(mgrab)return;e.preventDefault();if(e.altKey||e.metaKey||e.ctrlKey){modulate(0);return;}mw.setPointerCapture(e.pointerId);mgrab={id:e.pointerId,y:e.clientY,m:S.mod};};
 mw.onpointermove=e=>{if(mgrab?.id===e.pointerId)modulate(clamp(mgrab.m+(mgrab.y-e.clientY)/(mw.clientHeight-18),0,1));};
 mw.onpointerup=mw.onpointercancel=mw.onlostpointercapture=e=>{if(mgrab?.id===e.pointerId)mgrab=null;};
 mw.ondblclick=()=>modulate(0);
@@ -1981,14 +1985,18 @@ $('xf').onchange=()=>rebuild();
 const KNOB=['spd','xf','flat','nz','fine','att','rel','vol','even','br'].map(id=>{
   const e=$(id),b=document.createElement('span'),lo=+e.min,hi=+e.max,cur=id==='att'||id==='rel'?2.5:1; // 時間は短いほうを細かく動かせる
   b.className='knob';e.before(b);b.append(e,document.createElement('i'));b.parentElement.classList.toggle('kn',b.parentElement.classList.contains('row'));
-  const k={e,b,lo,hi,cur,zero:id==='fine'?.5:id==='spd'?75/175:0},pos=()=>((+e.value-lo)/(hi-lo))**(1/cur),fire=t=>e.dispatchEvent(new Event(t,{bubbles:true}));k.pos=pos;let g=null;
-  b.onpointerdown=v=>{if(e.disabled||v.button>0||g)return;v.preventDefault();b.setPointerCapture(v.pointerId);e.focus({preventScroll:true});g={id:v.pointerId,x:v.clientX,y:v.clientY,p:pos(),from:e.value};};
+  const k={e,b,lo,hi,cur,zero:id==='fine'?.5:id==='spd'?75/175:0},pos=()=>((+e.value-lo)/(hi-lo))**(1/cur),fire=t=>e.dispatchEvent(new Event(t,{bubbles:true}));k.pos=pos;let g=null,tap=0;
+  // 最初の値に戻す：修飾キー＋クリック（DAWでよくある操作）、ダブルクリック・ダブルタップ、Deleteキー
+  const back=()=>{if(e.disabled)return;b.getAnimations().forEach(a=>a.cancel());b.animate([{boxShadow:'0 0 0 3px #fff'},{boxShadow:'0 0 0 9px #fff0'}],350);if(e.value===e.defaultValue)return;e.value=e.defaultValue;fire('input');fire('change');};
+  b.style.setProperty('--d',(((+e.defaultValue-lo)/(hi-lo))**(1/cur)).toFixed(4));b.title='ダブルクリックか、Option（Alt）＋クリックで最初の値に戻る';
+  b.onpointerdown=v=>{if(e.disabled||v.button>0||g)return;v.preventDefault();e.focus({preventScroll:true});if(v.altKey||v.metaKey||v.ctrlKey||v.timeStamp-tap<350){tap=0;back();return;}b.setPointerCapture(v.pointerId);g={id:v.pointerId,x:v.clientX,y:v.clientY,p:pos(),from:e.value,move:0};};
   b.onpointermove=v=>{
-    if(g?.id!==v.pointerId)return;g.p+=(g.y-v.clientY+v.clientX-g.x)/(v.shiftKey?900:170);g.x=v.clientX;g.y=v.clientY;
+    if(g?.id!==v.pointerId)return;g.move+=Math.abs(v.clientX-g.x)+Math.abs(v.clientY-g.y);g.p+=(g.y-v.clientY+v.clientX-g.x)/(v.shiftKey?900:170);g.x=v.clientX;g.y=v.clientY;
     const was=e.value;e.value=lo+(hi-lo)*clamp(g.p,0,1)**cur;if(e.value!==was)fire('input');
   };
-  b.onpointerup=b.onpointercancel=b.onlostpointercapture=v=>{if(g?.id!==v.pointerId)return;const c=g.from!==e.value;g=null;if(c)fire('change');};
-  b.ondblclick=()=>{if(e.disabled||e.value===e.defaultValue)return;e.value=e.defaultValue;fire('input');fire('change');};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=v=>{if(g?.id!==v.pointerId)return;const c=g.from!==e.value;tap=v.type==='pointerup'&&g.move<5?v.timeStamp:0;g=null;if(c)fire('change');};
+  b.oncontextmenu=v=>{if(v.ctrlKey)v.preventDefault();};
+  e.addEventListener('keydown',v=>{if(v.key==='Delete'||v.key==='Backspace'){v.preventDefault();back();}});
   return k;
 });
 function knobs(){for(const{b,pos,zero}of KNOB){const v=pos();b.style.setProperty('--v',v.toFixed(4));b.style.setProperty('--a',Math.min(v,zero).toFixed(4));b.style.setProperty('--b',Math.max(v,zero).toFixed(4));}}
