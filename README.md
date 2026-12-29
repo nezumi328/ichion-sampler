@@ -15,7 +15,7 @@ Record any sound with your microphone, or load an audio file, and play it on a k
 - Playback speed from 25% to 200% without changing the pitch
 - Resonant low-pass filter with envelope, a wobble that reaches audio-rate FM, and heavy drive
 - Hold and one-shot playback, plus reverse
-- Glide (portamento) between notes
+- Glide (portamento) between notes, and a mono mode
 - Microphone selection with an input level meter
 - The last five recorded or opened sounds are kept automatically in the browser, with one-tap return to the previous sound
 - WAV export with root key and loop points
